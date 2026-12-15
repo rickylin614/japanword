@@ -2,12 +2,18 @@ const { ROOT_DIR: PROJECT_ROOT, PUBLIC_DIR, resolveFile } = require('../lib/path
 const fs = require('node:fs');
 const path = require('node:path');
 const root=PROJECT_ROOT;
+require('./build-daily.cjs');
 function page(file, title, data) {
   fs.writeFileSync(resolveFile(file), `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="N1、N2、N3、N4、N5 日語詞彙與文法練習，附繁體中文解析與錯題複習。"><title>${title}｜日語練習室</title><link rel="stylesheet" href="learning.css"><script defer src="grammar-data.js"></script><script defer src="vocabulary-data.js"></script><script defer src="n1-data.js"></script><script defer src="n2-data.js"></script><script defer src="n3-data.js"></script><script defer src="n4-data.js"></script><script defer src="n5-data.js"></script><script defer src="learning.js"></script></head><body ${data}><main><h1>${title}</h1><p>載入練習內容中…</p><noscript>請啟用 JavaScript 使用互動練習。</noscript></main></body></html>\n`);
   const vocabularyLevel = data.includes('data-page="vocabulary"') && data.match(/data-level="(n[12345])"/)?.[1];
   const favoritePage=data.includes('data-page="favorites"');
   const allVocabularyPage=favoritePage||data.includes('data-page="search"');
+  const dailyPage = allVocabularyPage || data.includes('data-level="daily"');
+  if (dailyPage || data.includes('data-page="home"')) {
+    const target = resolveFile(file);
+    fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace('<script defer src="learning.js">','<script defer src="daily-data.js"></script><script defer src="learning.js">'));
+  }
   if (favoritePage) {
     const target=resolveFile(file);
     fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace('<script defer src="learning.js">','<script defer src="assets/js/vendor/msgpack.min.js"></script><script defer src="assets/js/favorites-transfer.js"></script><script defer src="learning.js">'));
@@ -21,6 +27,10 @@ function page(file, title, data) {
   const audioTags=audioLevels.map(level=>level+'-example-audio.js').filter(file=>fs.existsSync(resolveFile(file))).map(file=>`<script defer src="${file}"></script>`).join('');
   if(audioTags){const target=resolveFile(file);fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace('<script defer src="learning.js">',audioTags+'<script defer src="learning.js">'));}
   if(fs.existsSync(resolveFile('word-audio.js'))){const target=resolveFile(file);fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace('<script defer src="learning.js">','<script defer src="word-audio.js"></script><script defer src="learning.js">'));}
+  if(dailyPage) {
+    const target=resolveFile(file);
+    fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace('<script defer src="learning.js">','<script defer src="daily-examples.js"></script><script defer src="daily-audio.js"></script><script defer src="learning.js">'));
+  }
 }
 // Conversation data is loaded before the shared page renderer only where needed.
 function conversationPage(file, title, category) {
@@ -33,6 +43,7 @@ conversationPage('gitaigo.html', '擬態語・常用詞彙與例句 100 組', 'g
 page('index.html','學習總覽','data-page="home"');
 page('layout.html','學習總覽','data-page="home"');
 page('favorites.html','已收藏單字','data-page="favorites"');
+page('daily.html','生活單字','data-page="vocabulary" data-level="daily" data-category="daily"');
 page('search.html','全詞彙搜尋','data-page="search"');
 page('grammar.html','文法練習題庫','data-page="grammar"');
 for (const level of ['n3','n4']) for(const [category,label] of Object.entries({nouns:'名詞',verbs:'動詞',i_adjectives:'い形容詞',na_adjectives:'な形容詞',adjectives:'形容詞（合併瀏覽）',others:'其餘詞性'})) page(`${level}-${category}.html`,`${level.toUpperCase()} ${label}`,`data-page="vocabulary" data-level="${level}" data-category="${category}"`);

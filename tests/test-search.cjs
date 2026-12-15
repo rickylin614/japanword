@@ -1,10 +1,34 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {PUBLIC_DIR,resolveFile}=require('../scripts/lib/paths.cjs');
 const c={window:{}};
-for(const file of ['vocabulary-data.js','n5-data.js','n4-data.js','n3-data.js','n2-data.js','n1-data.js'])vm.runInNewContext(fs.readFileSync(resolveFile(file),'utf8'),c);
+for(const file of ['vocabulary-data.js','n5-data.js','n4-data.js','n3-data.js','n2-data.js','n1-data.js','daily-data.js'])vm.runInNewContext(fs.readFileSync(resolveFile(file),'utf8'),c);
 const levels=['n5','n4','n3','n2','n1'],categories=['nouns','verbs','i_adjectives','na_adjectives','others'];
 const labels={nouns:'名詞',verbs:'動詞',i_adjectives:'い形容詞',na_adjectives:'な形容詞',others:'其餘詞性'};
 const entries=levels.flatMap(level=>categories.flatMap(category=>Array.from(c.window.JP_VOCABULARY[level][category],word=>({word,level,category}))));
+const daily = c.window.JP_VOCABULARY.daily.daily;
+assert.equal(daily.length,2000);
+assert.equal(new Set(daily.map(w=>w.id)).size,2000);
+assert.equal(new Set(daily.map(w=>w.topic)).size,24);
+const audio={window:{JP_WORD_AUDIO:{levels:{}}}};
+vm.runInNewContext(fs.readFileSync(resolveFile('daily-audio.js'),'utf8'),audio);
+const {JP_DAILY_PACKS,JP_DAILY_CLIPS,JP_WORD_AUDIO,JP_EXAMPLE_AUDIO}=audio.window;
+const slots=new Set();
+for(const [pack,url] of JP_DAILY_PACKS.entries()){
+  const [file,version]=url.split('?v=');
+  const content=fs.readFileSync(resolveFile(file),'utf8').replace(/\r\n/g,'\n');
+  assert.equal(require('node:crypto').createHash('sha256').update(content).digest('hex').slice(0,12),version);
+  vm.runInNewContext(content,audio);
+  JP_DAILY_CLIPS[pack].forEach((clip,index)=>{
+    assert.ok(Buffer.from(clip,'base64').length>1000);
+    slots.add(pack+','+index);
+  });
+  delete JP_DAILY_CLIPS[pack];
+}
+for(const {id} of daily){
+  assert.ok(slots.delete(JP_WORD_AUDIO.levels.daily[id].join(',')),id);
+  assert.ok(slots.delete(JP_EXAMPLE_AUDIO.daily[id][0].join(',')),id);
+}
+assert.equal(slots.size,0);
 const html=fs.readFileSync(path.join(PUBLIC_DIR,'search.html'),'utf8');
 assert.ok(html.includes('data-page="search"'));
 for(const level of levels)for(const suffix of ['-data.js','-examples.js','-example-audio.js'])assert.ok(html.includes(level+suffix));
@@ -27,9 +51,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH);
     const base='http://127.0.0.1:'+server.address().port+'/';
     await page.goto(base+'search.html');
     assert.equal(await page.locator('.header-inner>a[href="search.html"]').getAttribute('aria-current'),'page');
-    assert.equal(await page.locator('.word-card').count(),0);assert.match(await page.locator('#global-search-count').textContent(),new RegExp(String(entries.length)));
+    assert.equal(await page.locator('.word-card').count(),0);assert.match(await page.locator('#global-search-count').textContent(),new RegExp(String(entries.length+daily.length)));
     assert.equal(await page.locator('#global-search-pagination').isHidden(),true);
     const input=page.locator('#global-search');
+    for (const query of ['タトゥー','たとぅー','チャーピー','チャッピー','バズる','生活單字 刺青']) {
+      await input.fill(query);
+      assert.match(await page.locator('.word-card .tag').first().textContent(),/生活單字/);
+    }
     for(const level of levels)for(const category of categories){
       const word=entries.find(e=>e.level===level&&e.category===category).word;
       await input.fill(word.word);const card=page.locator(`[data-word-id="${word.id}"]`);
@@ -60,6 +88,27 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH);
     await page.setViewportSize({width:390,height:844});await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:path.join(__dirname,'../artifacts/screenshots/search-mobile.png')});
     await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:path.join(__dirname,'../artifacts/screenshots/search-desktop.png')});
     for(const file of ['layout.html','favorites.html','n5.html','50.html','sources.html','listening.html']){await page.goto(base+file);assert.equal(await page.locator('.header-inner>a[href="search.html"]').count(),1,file);}
+    await page.goto(base+'n5-nouns.html');
+    await page.selectOption('#vocabulary-level','daily');
+    await page.waitForURL('**/daily.html');
+    assert.equal(await page.locator('#vocabulary-category option').count(),25);
+    assert.match(await page.textContent('#word-count'),/2000/);
+    await page.selectOption('#vocabulary-category','社群與網路');
+    await page.fill('#search','ばずる');
+    assert.equal(await page.locator('.word-card h2').allTextContents().then(a=>a.join()),'バズる');
+    await page.evaluate(()=>{window.played=[];});
+    await page.click('.word-card [data-speak]');
+    await page.waitForFunction(()=>played.length===1);
+    await page.click('.word-examples>summary');
+    await page.click('.word-card [data-example-speak]');
+    await page.waitForFunction(()=>played.length===2);
+    assert.ok(await page.evaluate(()=>played[0]!==played[1] && played.every(url=>url.startsWith('data:audio/mpeg;base64,'))));
+    await page.click('.word-card .favorite');
+    await page.click('#word-start');
+    assert.equal(await page.locator('#word-practice .option').count(),4);
+    await page.goto(base+'favorites.html');
+    await page.click('[data-favorite-level="daily"]');
+    assert.equal(await page.textContent('.word-card h2'),'バズる');
     assert.deepEqual(errors,[]);
     console.log('PASS: five levels / all parts of speech, Japanese/Chinese/kana/aliases, multi-keyword query, cards/audio/favorites/cross-tab sync, pagination/reset, URL restore, safe rendering, global navigation and five widths.');
   }finally{await browser?.close();await new Promise(r=>server.close(r));}

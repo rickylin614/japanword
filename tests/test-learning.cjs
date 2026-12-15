@@ -54,7 +54,7 @@ async function main() {
     const base=`http://127.0.0.1:${server.address().port}`;
     const go=file=>page.goto(`${base}/${file}`);
     const assertCurrentWordAudio=async level=>assert.equal(await page.evaluate(level=>{const text=document.querySelector('#word-practice h2').textContent;return Object.values(JP_VOCABULARY[level]).flat().some(w=>w.word===text&&played.at(-1)===JP_WORD_AUDIO.levels[level][w.id]);},level),true);
-    const pages=['50.html','layout.html','index.html','grammar.html','grammar-overview.html','sources.html',...['n1','n2'].flatMap(l=>['nouns','verbs','i_adjectives','na_adjectives','others'].map(c=>`${l}-${c}.html`)),...['n3','n4'].flatMap(l=>['nouns','verbs','i_adjectives','na_adjectives','adjectives','others'].map(c=>`${l}-${c}.html`)),...['nouns','verbs','i_adjectives','na_adjectives','others'].map(c=>`n5-${c}.html`),...['n3.html','n4.html','n5.html']];
+    const pages=['daily.html','50.html','layout.html','index.html','grammar.html','grammar-overview.html','sources.html',...['n1','n2'].flatMap(l=>['nouns','verbs','i_adjectives','na_adjectives','others'].map(c=>`${l}-${c}.html`)),...['n3','n4'].flatMap(l=>['nouns','verbs','i_adjectives','na_adjectives','adjectives','others'].map(c=>`${l}-${c}.html`)),...['nouns','verbs','i_adjectives','na_adjectives','others'].map(c=>`n5-${c}.html`),...['n3.html','n4.html','n5.html']];
     for(const width of [360,390,768,1440]) {
       await page.setViewportSize({width,height:900});
       for(const file of pages) {
@@ -96,7 +96,7 @@ async function main() {
     await page.locator('#start').click();assert.match(await page.locator('.quiz-top').innerText(),/N2/);
     await page.evaluate(()=>localStorage.removeItem('jp-learning-v1'));
     await go('layout.html');
-    assert.match(await page.locator('.stats').innerText(),/7904/);
+    assert.match(await page.locator('.stats').innerText(),/9904/);
     for(const level of ['n3','n4','n5'])assert.equal(await page.locator(`.card a[href="${level}.html"]`).count(),1);
     for(const category of ['nouns','verbs','i_adjectives','na_adjectives','others'])assert.equal(await page.locator('.card a[href="n5-'+category+'.html"]').count(),1);
     const links=await page.locator('a[href]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')).filter(h=>!/^(?:#|[a-z][a-z0-9+.-]*:|\/\/)/i.test(h)));

@@ -7,10 +7,11 @@
     if (!button) return;
     window.scrollTo({top:button.dataset.pageScroll === 'top' ? 0 : document.documentElement.scrollHeight,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   });
-  const labels = { nouns: '名詞', verbs: '動詞', adjectives: '形容詞', i_adjectives: 'い形容詞', na_adjectives: 'な形容詞', others: '其餘詞性' };
+  const levelName = key => key==='daily' ? '生活單字' : key.toUpperCase();
+  const labels = { daily:'生活單字', nouns: '名詞', verbs: '動詞', adjectives: '形容詞', i_adjectives: 'い形容詞', na_adjectives: 'な形容詞', others: '其餘詞性' };
   const categoriesFor = level => Object.keys(window.JP_VOCABULARY[level] || {});
   const page = document.body.dataset.page || 'home';
-  const level = ['n1','n2','n3','n4','n5'].includes(document.body.dataset.level) ? document.body.dataset.level : 'n3';
+  const level = ['n1','n2','n3','n4','n5','daily'].includes(document.body.dataset.level) ? document.body.dataset.level : 'n3';
   const category = document.body.dataset.category;
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let persistent = true;
@@ -28,7 +29,41 @@
   const migration = window.JP_VOCABULARY_MIGRATION || {};
   state.favorites = [...new Set(state.favorites.map(id => migration[id] || id))];
   let currentRecording = null;
+  let playbackRequest=0;
+  const loadingPacks=new Map();
+  function dailyClip([pack,track]) {
+    const clips=window.JP_DAILY_CLIPS;
+    const get=()=> 'data:audio/mpeg;base64,'+clips[pack][track];
+    if(clips[pack]) return Promise.resolve(get());
+    if(!loadingPacks.has(pack)){
+      const script=document.createElement('script');
+      script.src=window.JP_DAILY_PACKS[pack];
+      loadingPacks.set(pack,new Promise((resolve,reject)=>{
+        script.onload=()=>clips[pack]?resolve():reject(Error('Missing audio pack'));
+        script.onerror=reject;
+        document.head.append(script);
+      }).finally(()=>{
+        script.remove();
+        loadingPacks.delete(pack);
+        // Keep recently played packs without retaining the whole audio library.
+        for (const key of Object.keys(clips).filter(k=>Number(k)!==pack).slice(0,-3)) delete clips[key];
+      }));
+    }
+    return loadingPacks.get(pack).then(get);
+  }
   function playRecording(src) {
+    const request=++playbackRequest;
+    if(Array.isArray(src)){
+      currentRecording?.pause();
+      window.speechSynthesis?.cancel();
+      $('audio-note').textContent='載入音檔中…';
+      dailyClip(src).then(url=>{
+        if(request===playbackRequest) playRecording(url);
+      }).catch(()=>{
+        if(request===playbackRequest) $('audio-note').textContent='音檔載入失敗，請再試一次。';
+      });
+      return;
+    }
     window.speechSynthesis?.cancel();
     currentRecording?.pause();
     const recording = new Audio(src);
@@ -39,6 +74,7 @@
     });
   }
   function speak(text) {
+    playbackRequest++;
     currentRecording?.pause();
     currentRecording = null;
     if (!('speechSynthesis' in window)) { $('audio-note').textContent = '此瀏覽器不支援語音朗讀。'; return; }
@@ -69,7 +105,7 @@
   }
   function home() {
     const total = stats(allGrammar);
-    $('main').innerHTML = `<section class="hero"><div><p class="eyebrow">YOUR DAILY JAPANESE PRACTICE</p><h1>一步一步，把日文練熟。</h1><p class="subtitle">從詞彙到句型，依照自己的步調練習。選擇等級開始，或回到錯題，把不熟悉的地方再練一次。</p><div class="stats"><div class="stat"><strong>${allGrammar.length}</strong><span>文法情境題</span></div><div class="stat"><strong>${Object.values(window.JP_VOCABULARY).flatMap(categories=>Object.values(categories)).reduce((total,bank)=>total+bank.length,0)}</strong><span>分類詞彙條目</span></div><div class="stat"><strong>${total.done}</strong><span>已練文法題</span></div><div class="stat"><strong>${total.wrong}</strong><span>待複習錯題</span></div></div></div><div class="hero-mark" lang="ja" aria-hidden="true">学</div></section><div class="section-head"><h2>選擇學習等級</h2><span class="muted">基礎 → 進階</span></div><div class="grid">${['n5','n4','n3','n2','n1'].map(l=>`<section class="card"><span class="tag">${l==='n5'?'建立基礎':l==='n4'?'累積實力':l==='n3'?'活用表達':'精進表達'}</span><h2>${l.toUpperCase()}</h2><p class="muted">${l==='n5'?'掌握基礎詞彙、助詞與日常句型':l==='n4'?'累積常用詞彙、動詞變化與複句':l==='n3'?'活用詞彙辨析、推論與進階句型':'精進詞彙運用、論述與書面表達'}</p><div class="links">${`<a class="button" href="listening.html?level=${l}">聽力測驗 · 1,000 題</a><a class="button primary" href="grammar.html?level=${l}">文法練習 · ${window.JP_GRAMMAR[l].length} 題</a><a class="button" href="grammar-overview.html?level=${l}">文法彙整 · 句型與例句</a>${['n3','n4','n5'].includes(l)?`<a class="button" href="${l}.html">動詞變化與情境測驗</a>`:`<a class="button" href="${l}-verbs.html">動詞讀音與詞義測驗</a>`}`}${categoriesFor(l).map(c=>{const t=labels[c];return `<a class="button" href="${l}-${c}.html">${t} · ${window.JP_VOCABULARY[l][c].length} 詞</a>`;}).join('')}</div></section>`).join('')}</div><section class="panel" style="margin-top:24px"><h2>共用學習資源</h2><p>查看 N1～N5 詞彙的來源、JMdict 核對紀錄及各級實際收錄數量。</p><a class="button" href="sources.html">查看來源與實際詞量</a><h2>練習方式</h2><p>詞彙頁可搜尋、收藏、練讀音或中文。文法以 10 題、20 題或全題練習；答題後顯示解析，錯題可另外重練。</p><p class="muted">完成狀態、收藏與未完成的文法練習保存在此瀏覽器；切換頁面後仍可繼續。文法統計以每題最近一次作答為準。</p></section>`;
+    $('main').innerHTML = `<section class="hero"><div><p class="eyebrow">YOUR DAILY JAPANESE PRACTICE</p><h1>一步一步，把日文練熟。</h1><p class="subtitle">從詞彙到句型，依照自己的步調練習。選擇等級開始，或回到錯題，把不熟悉的地方再練一次。</p><p><a href="daily.html">生活單字 · 2,000 詞</a>　從網路用語到租屋、就醫</p><div class="stats"><div class="stat"><strong>${allGrammar.length}</strong><span>文法情境題</span></div><div class="stat"><strong>${Object.values(window.JP_VOCABULARY).flatMap(categories=>Object.values(categories)).reduce((total,bank)=>total+bank.length,0)}</strong><span>詞彙條目</span></div><div class="stat"><strong>${total.done}</strong><span>已練文法題</span></div><div class="stat"><strong>${total.wrong}</strong><span>待複習錯題</span></div></div></div><div class="hero-mark" lang="ja" aria-hidden="true">学</div></section><div class="section-head"><h2>選擇學習等級</h2><span class="muted">基礎 → 進階</span></div><div class="grid">${['n5','n4','n3','n2','n1'].map(l=>`<section class="card"><span class="tag">${l==='n5'?'建立基礎':l==='n4'?'累積實力':l==='n3'?'活用表達':'精進表達'}</span><h2>${l.toUpperCase()}</h2><p class="muted">${l==='n5'?'掌握基礎詞彙、助詞與日常句型':l==='n4'?'累積常用詞彙、動詞變化與複句':l==='n3'?'活用詞彙辨析、推論與進階句型':'精進詞彙運用、論述與書面表達'}</p><div class="links">${`<a class="button" href="listening.html?level=${l}">聽力測驗 · 1,000 題</a><a class="button primary" href="grammar.html?level=${l}">文法練習 · ${window.JP_GRAMMAR[l].length} 題</a><a class="button" href="grammar-overview.html?level=${l}">文法彙整 · 句型與例句</a>${['n3','n4','n5'].includes(l)?`<a class="button" href="${l}.html">動詞變化與情境測驗</a>`:`<a class="button" href="${l}-verbs.html">動詞讀音與詞義測驗</a>`}`}${categoriesFor(l).map(c=>{const t=labels[c];return `<a class="button" href="${l}-${c}.html">${t} · ${window.JP_VOCABULARY[l][c].length} 詞</a>`;}).join('')}</div></section>`).join('')}</div><section class="panel" style="margin-top:24px"><h2>共用學習資源</h2><p>查看 N1～N5 詞彙的來源、JMdict 核對紀錄及各級實際收錄數量。</p><a class="button" href="sources.html">查看來源與實際詞量</a><h2>練習方式</h2><p>詞彙頁可搜尋、收藏、練讀音或中文。文法以 10 題、20 題或全題練習；答題後顯示解析，錯題可另外重練。</p><p class="muted">完成狀態、收藏與未完成的文法練習保存在此瀏覽器；切換頁面後仍可繼續。文法統計以每題最近一次作答為準。</p></section>`;
   }
   function conversation() {
     const kind = document.body.dataset.category === 'gitaigo' ? 'gitaigo' : 'aizuchi';
@@ -110,7 +146,7 @@
     const example = window.JP_VOCABULARY_EXAMPLES?.[exampleLevel]?.[word.id];
     if (!example) return '';
     const variants=readingExamples(example);
-    const title=example.variants?`例句與動詞變化 · ${variants.length} 種用法`:word.category==='nouns'?'詳細解釋與例句':'用法解說與案例';
+    const title=word.topic?'生活例句與翻譯':example.variants?`例句與動詞變化 · ${variants.length} 種用法`:word.category==='nouns'?'詳細解釋與例句':'用法解說與案例';
     const explanation=example.explanation?`<section class="word-explanation"><h3>${word.category==='nouns'?'詳細解釋':'用法說明'}</h3><p>${esc(example.explanation)}</p></section>`:'';
     return `<details class="word-examples"><summary>${title}<span class="example-toggle-hint example-toggle-open">點擊展開</span><span class="example-toggle-hint example-toggle-close">點擊收合</span></summary><div class="word-examples-content">${explanation}${variants.map((item,index)=>singleExampleMarkup(word,item,index)).join('')}</div></details>`;
   }
@@ -124,21 +160,21 @@
   }
   function wordCardMarkup(word, metadata) {
     const wordLevel=metadata?.level||word.sourceLevel?.toLowerCase()||level;
-    const tag=metadata?`${wordLevel.toUpperCase()} · ${metadata.showCategory?labels[metadata.category]:word.pos}${metadata.retired?' · 舊版收藏':''}`:word.pos;
+    const tag=word.topic ? '生活單字 · '+word.topic : metadata?`${wordLevel.toUpperCase()} · ${metadata.showCategory?labels[metadata.category]:word.pos}${metadata.retired?' · 舊版收藏':''}`:word.pos;
     return `<article class="word-card" data-word-id="${esc(word.id)}"><span class="tag">${esc(tag)}</span><h2 lang="ja">${esc(word.word)}</h2><p class="muted" lang="ja">${esc(word.reading)}</p><p>${esc(word.meaning)}</p><div class="word-actions"><button class="favorite" data-favorite="${esc(word.id)}" aria-pressed="${state.favorites.includes(word.id)}">${state.favorites.includes(word.id)?'★ 已收藏':'☆ 收藏'}<span class="sr-label" hidden>${esc(word.word)}</span></button><button data-speak="${esc(word.id)}" aria-label="朗讀 ${esc(word.word)}">朗讀</button></div>${metadata?.retired?'':exampleMarkup(word,wordLevel)}</article>`;
   }
   function vocabularySearch() {
-    const levels=['n5','n4','n3','n2','n1'];
-    const categories=['nouns','verbs','i_adjectives','na_adjectives','others'];
+    const levels=['n5','n4','n3','n2','n1','daily'];
+    const categories=['nouns','verbs','i_adjectives','na_adjectives','others','daily'];
     const normalize=text=>normalizeReading(String(text||'')).toLowerCase();
     const entries=levels.flatMap(l=>categories.flatMap(c=>(window.JP_VOCABULARY[l]?.[c]||[]).map(word=>{
-      const fields=[word.word,word.reading,word.meaning,word.pos,labels[c],l,...(word.aliases||[]).flatMap(a=>[a.word,a.reading])].map(normalize);
+      const fields=[word.word,word.reading,word.meaning,word.topic||word.pos,labels[c],l,...(word.aliases||[]).flatMap(a=>[a.word,a.reading])].map(normalize);
       return {word,level:l,category:c,showCategory:true,fields,text:fields.join(' ')};
     })));
     const byId=new Map(entries.map(entry=>[entry.word.id,entry]));
     let pageIndex=0;
     const pageSize=50;
-    $('main').innerHTML=`<p class="eyebrow">VOCABULARY SEARCH / N5 – N1</p><h1>全詞彙搜尋</h1><p class="subtitle">一次搜尋所有等級的日文、假名、中文釋義與異寫。卡片標示等級與詞性，可直接收藏、朗讀及展開例句。</p><form id="global-search-form" class="toolbar global-search-form" role="search"><label class="grow" for="global-search">搜尋關鍵字<input id="global-search" type="search" maxlength="200" placeholder="例如：食べる、たべる、吃" autocomplete="off" enterkeyhint="search" aria-describedby="global-search-help"></label><button type="submit" class="primary">搜尋</button></form><p id="global-search-help" class="muted">支援平假名／片假名及全形／半形；多個關鍵字以空白分隔，結果須同時符合。</p><p id="global-search-count" role="status" tabindex="-1"></p><div id="global-search-list" class="word-grid"></div><nav id="global-search-pagination" class="actions frozen-pagination" aria-label="搜尋結果分頁" hidden></nav>`;
+    $('main').innerHTML=`<p class="eyebrow">VOCABULARY SEARCH / N5 – N1 + DAILY</p><h1>全詞彙搜尋</h1><p class="subtitle">搜尋 N5～N1 與生活單字，支援日文、假名、繁中釋義、異寫及主題。</p><form id="global-search-form" class="toolbar global-search-form" role="search"><label class="grow" for="global-search">搜尋關鍵字<input id="global-search" type="search" maxlength="200" placeholder="例如：食べる、たべる、吃" autocomplete="off" enterkeyhint="search" aria-describedby="global-search-help"></label><button type="submit" class="primary">搜尋</button></form><p id="global-search-help" class="muted">支援平假名／片假名及全形／半形；多個關鍵字以空白分隔，結果須同時符合。</p><p id="global-search-count" role="status" tabindex="-1"></p><div id="global-search-list" class="word-grid"></div><nav id="global-search-pagination" class="actions frozen-pagination" aria-label="搜尋結果分頁" hidden></nav>`;
     const input=$('global-search');
     input.value=(new URL(location.href).searchParams.get('q')||'').slice(0,200);
     function draw() {
@@ -191,8 +227,8 @@
     draw();
   }
   function favorites() {
-    const levels=['n5','n4','n3','n2','n1'];
-    const categories=['nouns','verbs','i_adjectives','na_adjectives','others'];
+    const levels=['n5','n4','n3','n2','n1','daily'];
+    const categories=['nouns','verbs','i_adjectives','na_adjectives','others','daily'];
     const retiredCategory=word=>word.pos.includes('い形容詞')?'i_adjectives':word.pos.includes('な形容詞')?'na_adjectives':word.pos.startsWith('名詞')?'nouns':'others';
     const entries=levels.flatMap(l=>[
       ...categories.flatMap(c=>(window.JP_VOCABULARY[l]?.[c]||[]).map(word=>({word,level:l,category:c,retired:false}))),
@@ -201,7 +237,7 @@
     const byId=new Map(entries.map(e=>[e.word.id,e]));
     let selectedLevel='all',selectedCategory='all',pageIndex=0;
     const pageSize=50;
-    $('main').innerHTML=`<p class="eyebrow">YOUR SAVED VOCABULARY</p><h1>已收藏單字</h1><p class="subtitle">集中查看 N5～N1 的收藏，依等級與詞性篩選。收藏與各詞彙頁同步，每頁顯示 50 詞。</p><section class="panel favorite-filters" aria-label="收藏篩選"><div class="favorite-filter-row" role="group" aria-label="等級篩選"><span class="favorite-filter-label">等級</span><div class="favorite-filter-options">${['all',...levels].map(l=>`<button type="button" data-favorite-level="${l}" aria-pressed="${l==='all'}">${l==='all'?'全部':l.toUpperCase()}</button>`).join('')}</div></div><div class="favorite-filter-row" role="group" aria-label="詞性篩選"><span class="favorite-filter-label">詞性</span><div class="favorite-filter-options">${['all',...categories].map(c=>`<button type="button" data-favorite-category="${c}" aria-pressed="${c==='all'}">${c==='all'?'全部':labels[c]}</button>`).join('')}</div></div></section><p id="favorites-count" role="status" tabindex="-1"></p><div id="favorites-list" class="word-grid"></div><nav id="favorites-pagination" class="actions frozen-pagination" aria-label="收藏清單分頁"></nav>`;
+    $('main').innerHTML=`<p class="eyebrow">YOUR SAVED VOCABULARY</p><h1>已收藏單字</h1><p class="subtitle">集中查看 N5～N1 與生活單字的收藏。收藏與各詞彙頁同步，每頁顯示 50 詞。</p><section class="panel favorite-filters" aria-label="收藏篩選"><div class="favorite-filter-row" role="group" aria-label="等級篩選"><span class="favorite-filter-label">等級</span><div class="favorite-filter-options">${['all',...levels].map(l=>`<button type="button" data-favorite-level="${l}" aria-pressed="${l==='all'}">${l==='all'?'全部':levelName(l)}</button>`).join('')}</div></div><div class="favorite-filter-row" role="group" aria-label="詞性篩選"><span class="favorite-filter-label">詞性</span><div class="favorite-filter-options">${['all',...categories.filter(c=>c!=='daily')].map(c=>`<button type="button" data-favorite-category="${c}" aria-pressed="${c==='all'}">${c==='all'?'全部':labels[c]}</button>`).join('')}</div></div></section><p id="favorites-count" role="status" tabindex="-1"></p><div id="favorites-list" class="word-grid"></div><nav id="favorites-pagination" class="actions frozen-pagination" aria-label="收藏清單分頁"></nav>`;
     document.querySelector('.favorite-filters').insertAdjacentHTML('beforebegin', `<section class="panel favorite-backup" aria-labelledby="favorites-backup-title"><h2 id="favorites-backup-title">收藏備份</h2><p>匯出全部等級的收藏，檔名與內容皆含 UTC 時間。可將檔案傳到其他裝置後匯入。</p><p class="muted">匯入只會合併新增，不會取消既有收藏，也不會變更練習紀錄。</p><div class="actions"><button type="button" id="favorites-export">匯出收藏</button><button type="button" id="favorites-import">匯入收藏</button><input type="file" id="favorites-import-file" accept=".msgpack,.mpk,application/msgpack,application/x-msgpack" hidden></div><p id="favorites-transfer-status" role="status" aria-live="polite"></p></section>`);
     const transfer=window.JP_FAVORITES_TRANSFER;
     const transferStatus=$('favorites-transfer-status');
@@ -254,11 +290,15 @@
       $('favorites-pagination').hidden=!filtered.length;
       $('favorites-pagination').innerHTML=`<button id="favorites-prev" ${pageIndex===0?'disabled':''}>上一頁</button><span role="status" aria-label="目前頁碼">${pageIndex+1} / ${pages}</span><button id="favorites-next" ${pageIndex+1>=pages?'disabled':''}>下一頁</button>${pageJumpButtons}`;
       for(const [id,step] of [['favorites-prev',-1],['favorites-next',1]])$(id).onclick=()=>{pageIndex+=step;draw();$('favorites-count').scrollIntoView({block:'start'});$(id).focus();};
-      if($('favorites-reset'))$('favorites-reset').onclick=()=>{selectedLevel='all';selectedCategory='all';pageIndex=0;draw();};
+      if($('favorites-reset'))$('favorites-reset').onclick=()=>{selectedCategory='all';document.querySelector('[data-favorite-level="all"]').click();};
     }
     document.querySelector('.favorite-filters').onclick=event=>{
       const button=event.target.closest('button');if(!button)return;
-      if(button.dataset.favoriteLevel)selectedLevel=button.dataset.favoriteLevel;
+      if(button.dataset.favoriteLevel) {
+        selectedLevel=button.dataset.favoriteLevel;
+        if(selectedLevel==='daily') selectedCategory='all';
+        document.querySelectorAll('[data-favorite-category]').forEach(b=>b.disabled=selectedLevel==='daily');
+      }
       if(button.dataset.favoriteCategory)selectedCategory=button.dataset.favoriteCategory;
       pageIndex=0;draw();
     };
@@ -276,11 +316,15 @@
     draw();
   }
   function vocabulary() {
+    const daily = level==='daily';
     const bank = category === 'adjectives' ? ['i_adjectives','na_adjectives'].flatMap(c=>window.JP_VOCABULARY[level]?.[c] || []) : window.JP_VOCABULARY[level]?.[category] || [];
     const examples = window.JP_VOCABULARY_EXAMPLES?.[level] || {};
-    $('main').innerHTML = `<p class="eyebrow">VOCABULARY / ${level.toUpperCase()}</p><h1>${level.toUpperCase()} ${labels[category]}</h1><p class="subtitle">共 ${bank.length} 詞 · 練讀音、記詞義，透過搜尋與收藏安排自己的複習。</p><details class="source-note"><summary>收錄範圍與資料來源</summary><p>依公開分級詞表與 JMdict 核對，同級異寫合併；各級可能重疊，非官方考試清單。<a href="sources.html">查看來源與實際詞量</a></p>${category==='verbs'&&['n3','n4','n5'].includes(level)?`<p>這 ${bank.length} 個動詞同步用於<a href="${level}.html">動詞變化與情境測驗</a>。</p>`:''}</details><nav class="toolbar vocabulary-navigation" aria-label="詞彙分類"><label>切換等級<select id="vocabulary-level">${['n1','n2','n3','n4','n5'].map(l=>`<option value="${l}" ${l===level?'selected':''}>${l.toUpperCase()}</option>`).join('')}</select></label><label class="grow">切換詞性<select id="vocabulary-category">${(category==='adjectives'?['adjectives',...categoriesFor(level)]:categoriesFor(level)).map(c=>`<option value="${c}" ${c===category?'selected':''}>${labels[c]} · ${c==='adjectives'?bank.length:window.JP_VOCABULARY[level][c].length} 詞</option>`).join('')}</select></label></nav><div class="toolbar"><label class="grow">搜尋詞彙<input id="search" type="search" placeholder="日文、假名、中文或詞性"></label><label>顯示範圍<select id="scope"><option value="all">全部詞彙</option><option value="favorites">只看收藏</option></select></label><label>練習題型<select id="word-mode"><option value="reading">漢字 → 假名</option><option value="meaning">日文 → 中文</option></select></label><label>每輪題數<select id="word-size"><option value="20">20 題</option><option value="50">50 題</option><option value="all">全部符合詞彙</option></select></label><button id="word-start" class="primary">練習目前詞彙</button></div><p id="word-count" role="status"></p><div id="word-list" class="word-grid"></div><nav id="word-pagination" class="actions frozen-pagination" aria-label="單字清單分頁"></nav><section id="word-practice" class="panel practice" hidden></section><section id="retired-favorites" class="panel" hidden></section>`;
-    $('vocabulary-level').onchange=event=>{const next=event.target.value;const nextCategory=categoriesFor(next).includes(category)?category:'nouns';location.href=next+'-'+nextCategory+'.html';};
-    $('vocabulary-category').onchange=event=>{location.href=level+'-'+event.target.value+'.html';};
+    const topics = new Map();
+    if (daily) for (const w of bank) topics.set(w.topic,(topics.get(w.topic)||0)+1);
+    const topicOptions = '<option value="">全部主題</option>'+Array.from(topics,([topic,count])=>`<option value="${esc(topic)}">${esc(topic)} · ${count} 詞</option>`).join('');
+    $('main').innerHTML = `<p class="eyebrow">VOCABULARY / ${level.toUpperCase()}</p><h1>${daily ? "生活單字" : level.toUpperCase()+" "+labels[category]}</h1><p class="subtitle">共 ${bank.length} 詞 · 練讀音、記詞義，透過搜尋與收藏安排自己的複習。</p><details class="source-note"><summary>收錄範圍與資料來源</summary>${daily?`<p>依日常情境選詞，排除本站 N1～N5 已收錄的詞形、異寫與讀音。JLPT 沒有公布完整詞表，這裡的範圍以本站教材為準。每詞附一組日中例句，單字與例句均由 VOICEVOX 四国めたん朗讀。</p>`:`<p>依公開分級詞表與 JMdict 核對，同級異寫合併；各級可能重疊，非官方考試清單。<a href="sources.html">查看來源與實際詞量</a></p>${category==='verbs'&&['n3','n4','n5'].includes(level)?`<p>這 ${bank.length} 個動詞同步用於<a href="${level}.html">動詞變化與情境測驗</a>。</p>`:''}`}</details><nav class="toolbar vocabulary-navigation" aria-label="詞彙分類"><label>切換等級<select id="vocabulary-level">${['n1','n2','n3','n4','n5','daily'].map(l=>`<option value="${l}" ${l===level?'selected':''}>${levelName(l)}</option>`).join('')}</select></label><label class="grow">${daily?"切換主題":"切換詞性"}<select id="vocabulary-category">${daily?topicOptions:(category==='adjectives'?['adjectives',...categoriesFor(level)]:categoriesFor(level)).map(c=>`<option value="${c}" ${c===category?'selected':''}>${labels[c]} · ${c==='adjectives'?bank.length:window.JP_VOCABULARY[level][c].length} 詞</option>`).join('')}</select></label></nav><div class="toolbar"><label class="grow">搜尋詞彙<input id="search" type="search" placeholder="日文、假名、中文或${daily?'主題':'詞性'}"></label><label>顯示範圍<select id="scope"><option value="all">全部詞彙</option><option value="favorites">只看收藏</option></select></label><label>練習題型<select id="word-mode"><option value="reading">日文 → 假名</option><option value="meaning">日文 → 中文</option></select></label><label>每輪題數<select id="word-size"><option value="20">20 題</option><option value="50">50 題</option><option value="all">全部符合詞彙</option></select></label><button id="word-start" class="primary">練習目前詞彙</button></div><p id="word-count" role="status"></p><div id="word-list" class="word-grid"></div><nav id="word-pagination" class="actions frozen-pagination" aria-label="單字清單分頁"></nav><section id="word-practice" class="panel practice" hidden></section><section id="retired-favorites" class="panel" hidden></section>`;
+    $('vocabulary-level').onchange=event=>{const next=event.target.value;if(next==="daily"){location.href="daily.html";return;}const nextCategory=categoriesFor(next).includes(category)?category:'nouns';location.href=next+'-'+nextCategory+'.html';};
+    if (!daily) $('vocabulary-category').onchange=event=>{location.href=level+'-'+event.target.value+'.html';};
     function drawRetired() {
       const retired = (window.JP_RETIRED_VOCABULARY || []).filter(w=>w.level===level && state.favorites.includes(w.id));
       const panel=$('retired-favorites'); panel.hidden=!retired.length;
@@ -292,7 +336,8 @@
     const pageSize = 60;
     function draw() {
       const term = normalizeReading($('search').value).toLowerCase();
-      filtered = bank.filter(w => ($('scope').value !== 'favorites' || state.favorites.includes(w.id)) && [w.word,w.reading,w.meaning,w.pos,...(w.aliases||[]).flatMap(a=>[a.word,a.reading])].some(t=>normalizeReading(t).toLowerCase().includes(term)));
+      const topic = daily && $('vocabulary-category').value;
+      filtered = bank.filter(w => (!topic || w.topic===topic) && ($('scope').value !== 'favorites' || state.favorites.includes(w.id)) && [w.word,w.reading,w.meaning,w.topic||w.pos,...(w.aliases||[]).flatMap(a=>[a.word,a.reading])].some(t=>normalizeReading(t).toLowerCase().includes(term)));
       const pages = Math.max(1,Math.ceil(filtered.length/pageSize));
       pageIndex=Math.min(pageIndex,pages-1);
       $('word-count').textContent = `符合 ${filtered.length} / ${bank.length} 詞 · 第 ${pageIndex+1} / ${pages} 頁`;
@@ -306,7 +351,7 @@
     if (exampleCount) {
       const note = document.createElement('p');
       note.className = 'muted vocabulary-example-note';
-      note.textContent = `例句已收錄 ${exampleCount} / ${bank.length} 詞，預設收合，點擊即可展開中文翻譯與朗讀。${category==='verbs'?'每個動詞附原型、て形與常用用法三組例句。':''}外部例句可另外展開查看來源。`;
+      note.textContent = `例句已收錄 ${exampleCount} / ${bank.length} 詞，預設收合，點擊即可展開中文翻譯與朗讀。${category==='verbs'?'每個動詞附原型、て形與常用用法三組例句。':''}${daily?'':'外部例句可另外展開查看來源。'}`;
       $('main').querySelector('.source-note').insertAdjacentElement('beforebegin',note);
     }
     $('word-list').onclick = event => {
@@ -320,6 +365,10 @@
     function stop() { session = null; $('word-practice').hidden = true; $('word-list').hidden = false; $('word-pagination').hidden = false; $('word-start').focus(); }
     $('search').oninput = () => { if (session) stop(); pageIndex=0; draw(); };
     $('scope').onchange = () => { if (session) stop(); pageIndex=0; draw(); };
+    if (daily) {
+      $('vocabulary-category').onchange = $('scope').onchange;
+      $('word-mode').value = 'meaning';
+    }
     $('word-mode').onchange = () => { if (session) stop(); };
     $('word-start').onclick = () => { session = { items: shuffle(filtered).slice(0,$('word-size').value==='all'?filtered.length:Number($('word-size').value)), index:0, correct:0, mode:$('word-mode').value }; $('word-list').hidden = true; $('word-pagination').hidden = true; $('word-practice').hidden = false; wordQuestion(); };
     function wordQuestion() {

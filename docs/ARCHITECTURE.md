@@ -54,7 +54,11 @@ HTML 先載入 `public/assets/data/`，再載入 `public/assets/js/learning.js`�
 
 ## 從哪裡修改
 
-`search.html` 為全詞彙搜尋入口，由 `build-pages.cjs` 產生並載入五級詞彙、例句與錄音映射；`shared-shell.js` 在全站頂部加入「搜尋」連結。`learning.js` 的 `vocabularySearch()` 搜尋 N5～N1 現行全部詞性，支援日文、讀音、繁中釋義及異寫，正規化全半形與平片假名，多關鍵字採 AND；完整符合、前綴符合優先，每頁 50 筆，沿用共用卡片及凍結分頁。URL `?q=` 保留搜尋文字；卡片顯示等級、詞性，收藏與既有頁面、備份共用 `jp-learning-v1`。停用詞條只保留於舊收藏，不混入現行搜尋。
+生活單字頁 `daily.html` 與分級詞表分開維護。原稿 `data/vocabulary/daily.txt` 以 # 開頭標註主題，每行一詞，格式為「詞形/讀音=繁中釋義」，純假名詞可省略讀音，假名別稱用 `|` 接在等號之前。執行 `npm run build:pages` 時，`build-daily.cjs` 先從五級詞庫讀取詞形、讀音和異寫，統一寬度、大小寫及假名，檢查重複與總數，產生 `daily-data.js`。收藏 ID 由日文詞形編碼，不依排列順序。生活詞彙為情境選詞，未依語料頻率排名。雙語例句原稿在 `data/vocabulary/examples/daily.tsv`，建置時同步核對詞形並產生 `daily-examples.js`。
+
+生活單字及例句由 VOICEVOX 四国めたん朗讀。更新原稿後先執行 `npm run build:pages`，再設定下方的 VOICEVOX 環境並執行 `node scripts/audio/generate-daily.cjs`。生成器核對讀音後，將每 16 詞及例句的 MP3 封裝為一組，存入 `public/audio/daily/`，由 `daily-audio.js` 記錄組別、位置和版本。網頁在播放時才載入該組，直接開啟本機 HTML 也可播放。
+
+`search.html` 為全詞彙搜尋入口，由 `build-pages.cjs` 產生並載入五級詞彙、例句與錄音映射；`shared-shell.js` 在全站頂部加入「搜尋」連結。`learning.js` 的 `vocabularySearch()` 搜尋生活單字與 N5～N1 現行全部詞性，支援日文、讀音、繁中釋義及異寫，正規化全半形與平片假名，多關鍵字採 AND；完整符合、前綴符合優先，每頁 50 筆，沿用共用卡片及凍結分頁。URL `?q=` 保留搜尋文字；卡片顯示等級、詞性，收藏與既有頁面、備份共用 `jp-learning-v1`。停用詞條只保留於舊收藏，不混入現行搜尋。
 
 | 任務 | 優先修改 | 建置入口／結果 |
 |---|---|---|
