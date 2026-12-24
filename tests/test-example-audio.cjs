@@ -53,7 +53,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH);
    assert.deepEqual(result.actual,result.expected);assert.deepEqual(result.spoken,[]);grammarButtons+=result.actual.length;
    if(await page.locator('#guide-next').isDisabled())break;await page.locator('#guide-next').click();
   }while(true);
-  assert.equal(vocabularyButtons,Object.values(plan.banks).flatMap(b=>Object.values(b).flat()).length);assert.equal(grammarButtons,2500);
+  const edited=require('../scripts/build/build-spelling.cjs').plan().cards;
+  const change=edited.reduce((n,c)=>n+c.examples.length-(plan.banks[c.level][c.id]?.length||0),0);
+  assert.equal(vocabularyButtons,Object.values(plan.banks).flatMap(b=>Object.values(b).flat()).length+change);assert.equal(grammarButtons,2500);
   console.log(`All ${vocabularyButtons} vocabulary and ${grammarButtons} grammar playback buttons mapped correctly.`);
   // Decode actual compressed audio, separately from the event-spy checks above.
   const audioList=audit.records.map(r=>({url:r.file,seconds:r.seconds}));let decoded=0;

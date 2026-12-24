@@ -196,6 +196,7 @@ assert.match(variants('n3','得る','うる')[0].note,/可能/);
 for(const [l,w,reading,form] of [['n5','在る',null,'ない'],['n5','居る',null,'いない'],['n5','要る',null,'いらない'],['n5','来る',null,'来ない'],['n5','する',null,'しない'],['n3','愛する',null,'愛さない'],['n3','得る','うる','得ない'],['n2','属する',null,'属さない'],['n2','しめる',null,'しめらない'],['n2','応ずる',null,'応じない'],['n1','湿気る',null,'湿気ない'],['n1','来る','きたる','来たらない']])assert.equal(variants(l,w,reading)[2].form,form,w+' negative regression');
 console.log('N1–N5: all 7904 entries covered; readings, selected senses, attribution and reproducible builds passed.');
 if(!process.env.PLAYWRIGHT_PATH){console.log('Set PLAYWRIGHT_PATH for browser checks.');process.exit(0);}
+for(const file of ['spelling-data.js','assets/js/spelling.js'])vm.runInNewContext(fs.readFileSync(resolveFile(file),'utf8'),context);
 const {chromium}=require(process.env.PLAYWRIGHT_PATH);
 (async()=>{
   const server=http.createServer((req,res)=>{
@@ -284,6 +285,6 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH);
     assert.equal(await page.locator('.favorite').getAttribute('data-favorite'),'n2-jmdict-2518850');
     assert.match(await page.locator('.word-example').first().textContent(),/品切れ/);
     assert.deepEqual(errors,[]);
-    console.log('Browser checks passed: all 7904 cards, 1336 verbs x 4 variants; collapsed by default, expand/collapse, each variant speech, credits, search, favorites, themes, 4 widths and combined adjective pages.');
+    console.log('Browser checks passed: all 8016 cards, 1400 verbs x 4 variants; collapsed by default, expand/collapse, each variant speech, credits, search, favorites, themes, 4 widths and combined adjective pages.');
   }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

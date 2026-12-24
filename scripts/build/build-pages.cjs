@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root=PROJECT_ROOT;
 require('./build-daily.cjs');
+require('./build-spelling.cjs').build();
 function page(file, title, data) {
   fs.writeFileSync(resolveFile(file), `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="N1、N2、N3、N4、N5 日語詞彙與文法練習，附繁體中文解析與錯題複習。"><title>${title}｜日語練習室</title><link rel="stylesheet" href="learning.css"><script defer src="grammar-data.js"></script><script defer src="vocabulary-data.js"></script><script defer src="n1-data.js"></script><script defer src="n2-data.js"></script><script defer src="n3-data.js"></script><script defer src="n4-data.js"></script><script defer src="n5-data.js"></script><script defer src="learning.js"></script></head><body ${data}><main><h1>${title}</h1><p>載入練習內容中…</p><noscript>請啟用 JavaScript 使用互動練習。</noscript></main></body></html>\n`);
@@ -30,6 +31,10 @@ function page(file, title, data) {
   if(dailyPage) {
     const target=resolveFile(file);
     fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace('<script defer src="learning.js">','<script defer src="daily-examples.js"></script><script defer src="daily-audio.js"></script><script defer src="learning.js">'));
+  }
+  if(allVocabularyPage||vocabularyLevel||data.includes('data-page="home"')){
+    const target=resolveFile(file);
+    fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace('<script defer src="learning.js">','<script defer src="spelling-data.js"></script><script defer src="assets/js/spelling.js"></script><script defer src="learning.js">'));
   }
 }
 // Conversation data is loaded before the shared page renderer only where needed.

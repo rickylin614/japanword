@@ -60,6 +60,13 @@ HTML 先載入 `public/assets/data/`，再載入 `public/assets/js/learning.js`�
 
 `search.html` 為全詞彙搜尋入口，由 `build-pages.cjs` 產生並載入五級詞彙、例句與錄音映射；`shared-shell.js` 在全站頂部加入「搜尋」連結。`learning.js` 的 `vocabularySearch()` 搜尋生活單字與 N5～N1 現行全部詞性，支援日文、讀音、繁中釋義及異寫，正規化全半形與平片假名，多關鍵字採 AND；完整符合、前綴符合優先，每頁 50 筆，沿用共用卡片及凍結分頁。URL `?q=` 保留搜尋文字；卡片顯示等級、詞性，收藏與既有頁面、備份共用 `jp-learning-v1`。停用詞條只保留於舊收藏，不混入現行搜尋。
 
+### 舊字搜尋與同音異字卡
+
+- 保留 7,904 筆原始分級詞條。data/vocabulary/spelling-cards.txt 逐組列出 100 組、212 張辨析卡，淨增 112 張。N5～N1 共 8,016 張，加上生活單字共 10,016 張。拆卡沿用原詞的參考等級，原卡保留收藏 ID。純字體差異、同義異寫及讀音變體可共用一張卡。
+- 每行以 | 分隔等級加原詞（可加 @讀音）、卡面、釋義、用法與日中例句。★ 代入目標詞，動詞按原形、て形、ない形、常用過去式排列。每組首列沿用原 ID，請勿任意調換。
+- node scripts/audio/generate-spelling.cjs 使用既有 VOICEVOX 環境產生 audio/spelling 與 data/speech/spelling-audio.json。node scripts/build/build-spelling.cjs 輸出 spelling-review.json 和 spelling-data.js。spelling.js 在詞庫和音檔索引載入後、learning.js 前套用。獨立動詞變化 CSV 和聽力題庫另行維護。
+- 搜尋雙向正規化使用 data/vocabulary/kyujitai.json（kyujitai.js 1.3.0，MIT，授權見 public/assets/js/vendor/kyujitai.LICENSE，另補辨、辯、瓣、髙、﨑），並納入 JMdict 同讀音舊寫。node tests/test-spelling.cjs 核對字典、原 ID、例句和錄音。設定 PLAYWRIGHT_PATH 後執行 node tests/test-search.cjs 可測試 Chrome 搜尋、分別收藏和解碼。
+
 | 任務 | 優先修改 | 建置入口／結果 |
 |---|---|---|
 | 卡片、收藏、測驗行為 | `public/assets/js/learning.js` | 直接作為網站 JS |

@@ -2,6 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const {PUBLIC_DIR,resolveFile}=require('../scripts/lib/paths.cjs');
 const c={window:{}};
 for(const file of ['vocabulary-data.js','n5-data.js','n4-data.js','n3-data.js','n2-data.js','n1-data.js','daily-data.js'])vm.runInNewContext(fs.readFileSync(resolveFile(file),'utf8'),c);
+for(const file of ['spelling-data.js','assets/js/spelling.js'])vm.runInNewContext(fs.readFileSync(resolveFile(file),'utf8'),c);
 const levels=['n5','n4','n3','n2','n1'],categories=['nouns','verbs','i_adjectives','na_adjectives','others'];
 const labels={nouns:'名詞',verbs:'動詞',i_adjectives:'い形容詞',na_adjectives:'な形容詞',others:'其餘詞性'};
 const entries=levels.flatMap(level=>categories.flatMap(category=>Array.from(c.window.JP_VOCABULARY[level][category],word=>({word,level,category}))));
@@ -54,6 +55,32 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH);
     assert.equal(await page.locator('.word-card').count(),0);assert.match(await page.locator('#global-search-count').textContent(),new RegExp(String(entries.length+daily.length)));
     assert.equal(await page.locator('#global-search-pagination').isHidden(),true);
     const input=page.locator('#global-search');
+    const lookup=word=>page.locator('[data-word-id="'+entries.find(e=>e.word.word===word).word.id+'"]');
+    for(const [query,word] of [['挾む','挟む'],['學校','学校'],['延ばす','延ばす'],['早い','早い'],['速い','速い']]){
+      await input.fill(query);
+      assert.equal(await lookup(word).count(),1,query);
+    }
+    await input.fill('のばす');
+    const stretch=lookup('伸ばす').locator('[data-favorite]'),extend=lookup('延ばす').locator('[data-favorite]');
+    await stretch.click();await extend.click();await stretch.click();
+    assert.equal(await stretch.getAttribute('aria-pressed'),'false');
+    assert.equal(await extend.getAttribute('aria-pressed'),'true');
+    await extend.click();
+    await page.goto(base+'n2-verbs.html');
+    await page.fill('#search','挾む');
+    assert.equal(await lookup('挟む').count(),1);
+    await page.goto(base+'search.html');
+    const clips=Object.values(require('../data/speech/spelling-audio.json')).map(x=>x.file);
+    await page.evaluate(async files=>{
+      const ctx=new AudioContext();
+      for(let i=0;i<files.length;i+=8)await Promise.all(files.slice(i,i+8).map(async file=>{
+        const buffer=await ctx.decodeAudioData(await (await fetch(file)).arrayBuffer());
+        if(buffer.duration<.15)throw Error(file);
+      }));
+      await ctx.close();
+    },clips);
+    console.log('Decoded '+clips.length+' spelling clips in Chrome.');
+
     for (const query of ['タトゥー','たとぅー','チャーピー','チャッピー','バズる','生活單字 刺青']) {
       await input.fill(query);
       assert.match(await page.locator('.word-card .tag').first().textContent(),/生活單字/);

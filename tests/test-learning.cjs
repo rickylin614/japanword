@@ -96,7 +96,7 @@ async function main() {
     await page.locator('#start').click();assert.match(await page.locator('.quiz-top').innerText(),/N2/);
     await page.evaluate(()=>localStorage.removeItem('jp-learning-v1'));
     await go('layout.html');
-    assert.match(await page.locator('.stats').innerText(),/9904/);
+    assert.match(await page.locator('.stats').innerText(),/10016/);
     for(const level of ['n3','n4','n5'])assert.equal(await page.locator(`.card a[href="${level}.html"]`).count(),1);
     for(const category of ['nouns','verbs','i_adjectives','na_adjectives','others'])assert.equal(await page.locator('.card a[href="n5-'+category+'.html"]').count(),1);
     const links=await page.locator('a[href]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')).filter(h=>!/^(?:#|[a-z][a-z0-9+.-]*:|\/\/)/i.test(h)));
