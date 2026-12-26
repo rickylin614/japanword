@@ -8,9 +8,6 @@
   const nav=document.createElement('nav');nav.className='inline-nav';nav.setAttribute('aria-label','動詞等級與分類');
   nav.innerHTML=`${['n5','n4','n3'].map(l=>`<a href="${l}.html" ${l===current?'aria-current="page"':''}>${l.toUpperCase()} 動詞測驗</a>`).join('')}<a href="${current}-verbs.html">查看本級動詞列表</a><a href="grammar.html?level=${current}">本級文法練習</a>`;
   document.querySelector('.legacy-modes').before(nav);
-  const syncTheme=()=>{document.documentElement.dataset.theme=document.body.dataset.theme==='dark'?'dark':'light';};
-  document.getElementById('legacy-theme').onclick=()=>{toggleTheme();syncTheme();};
-  syncTheme();new MutationObserver(syncTheme).observe(document.body,{attributes:true,attributeFilter:['data-theme']});
   const answerAudio=document.createElement('button');answerAudio.type='button';answerAudio.textContent='🔊 聽答案發音';answerAudio.hidden=true;
   document.querySelector('.result-area').appendChild(answerAudio);
   const feedback=document.getElementById('feedback');

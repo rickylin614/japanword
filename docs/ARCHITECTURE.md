@@ -135,3 +135,10 @@ npm run build:pages
 第一階段 `098d338f` 依指示先發布，未執行驗證。第二階段已複查 N1 翻譯、句型與語氣，修正教材及朗讀活用讀音，並執行全部資料、卡片互動與 MP3 解碼檢查；詳見 [N1 複查紀錄](N1-VALIDATION.md)。這不等同母語者逐句審定或逐句人工試聽。
 
 生活單字舊頁及內嵌 478 列專用詞表已移除，選單、專用樣式與相容入口清單同步清理。保留五十音及 N1～N5 教材；不要從歷史備份復原已下架的舊頁。
+
+## 聊天選詞與閱讀外觀
+
+- [聊天詞彙缺口](CHAT-GAPS.md) 是選詞提案。執行 `node scripts/review/chat-gaps.cjs` 可比對目前搜尋頁合併後的詞庫。另可帶參數，例如 `node scripts/review/chat-gaps.cjs 手土産/てみやげ 初詣/はつもうで`。
+- `scripts/build/build-shell.cjs` 讓每頁在樣式表之前載入 `public/assets/js/themes.js`。它只接受清單內的十個主題，未選擇時維持原版淺色。舊有 `theme` 的 light、dark 仍有效。教材放大另存為 `jp-large-reading`，均使用 localStorage，與收藏、測驗及匯出檔分開。
+- `shared-shell.js` 掛載原生 dialog、單選預覽與快速深淺開關。勾選即保存，Esc 關閉。主題樣式在 `public/assets/css/themes.css`，新主題共用首頁插圖、窄螢幕等級捷徑與單字卡樣式。原版顏色仍由 interface.css 提供。設定 PLAYWRIGHT_PATH 後可跑 `node tests/test-themes.cjs` 或 `npm run test:browser`。
+- 設計參考 GitHub 查閱時的 [daisyUI](https://github.com/saadeghi/daisyui)（約 4.33 萬星）的 [data-theme 切換方式](https://daisyui.com/docs/themes/)、[next-themes](https://github.com/pacocoursey/next-themes)（約 6,400 星）的首屏主題還原，以及 [shadcn/ui](https://github.com/shadcn-ui/ui)（約 13.2 萬星）的無障礙元件設計。用原生 HTML、CSS、JS 實作，沒有增加框架或外部資源請求。

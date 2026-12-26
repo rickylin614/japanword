@@ -19,7 +19,6 @@
   try {
     const saved = JSON.parse(localStorage.getItem('jp-learning-v1') || 'null');
     if (saved && Array.isArray(saved.favorites) && saved.answers && typeof saved.answers === 'object' && saved.sessions && typeof saved.sessions === 'object') state = saved;
-    document.documentElement.dataset.theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
   } catch { persistent = false; }
   function save() {
     try { localStorage.setItem('jp-learning-v1', JSON.stringify(state)); }
@@ -92,11 +91,6 @@
   }
   const allGrammar = Object.values(window.JP_GRAMMAR).flat();
   document.body.innerHTML = `<a class="skip" href="#main">跳到主要內容</a><header class="site-header"><div class="header-inner"><a class="brand" href="layout.html">日語練習室<small>JAPANESE STUDY / N1 – N5</small></a><nav class="nav-links" aria-label="主要導覽"><a href="layout.html" ${page==='home'?'aria-current="page"':''}>學習總覽</a><a href="n3-nouns.html" ${page==='vocabulary'?'aria-current="page"':''}>詞彙練習</a><a href="grammar.html" ${page==='grammar'?'aria-current="page"':''}>文法題庫</a><a href="grammar-overview.html" ${page==='grammar-overview'?'aria-current="page"':''}>文法彙整</a><button id="theme" aria-label="切換深淺主題">切換主題</button></nav></div></header><p id="audio-note" class="audio-note" role="status"></p><main id="main" class="page"></main><footer class="footer">每天一點，讓日文成為日常。<br>學習教材；分級為學習參考，非官方 JLPT 試題。<a href="sources.html">N1～N5 詞彙來源與核對紀錄</a><p id="storage-note" role="status"></p></footer>`;
-  $('theme').onclick = () => {
-    const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('theme', theme); } catch { persistent = false; save(); }
-  };
   if(window.JP_WORD_AUDIO||window.JP_EXAMPLE_AUDIO||window.JP_GRAMMAR_AUDIO)document.querySelector('.footer').insertAdjacentHTML('beforeend','<p class="example-audio-credit">單字與例句合成語音：VOICEVOX:四国めたん · 自然會話語速。<a href="https://www.zunko.jp/con_ongen_kiyaku.html" target="_blank" rel="noopener">聲庫使用條款</a></p>');
   save();
   function stats(bank) {
@@ -502,6 +496,19 @@
   }
   if(page==='search') vocabularySearch(); else if(page==='favorites') favorites(); else if(page==='conversation') conversation(); else if(page==='grammar-overview') grammarOverview(); else if(page==='vocabulary') vocabulary(); else if(page==='grammar') grammar(); else home();
   if(page==='home') {
+    const grid = $('main').querySelector('.grid');
+    const shortcuts = document.createElement('nav');
+    shortcuts.className = 'level-shortcuts';
+    shortcuts.setAttribute('aria-label','快速跳至學習等級');
+    for (const card of grid.querySelectorAll('.card')) {
+      const link = document.createElement('a');
+      link.textContent = card.querySelector('h2').textContent;
+      card.id = 'level-' + link.textContent.toLowerCase();
+      card.tabIndex = -1;
+      link.href = '#' + card.id;
+      shortcuts.append(link);
+    }
+    grid.before(shortcuts);
     const section = document.createElement('section');
     section.className = 'conversation-home';
     section.innerHTML = '<div class="section-head"><h2>日常會話分類</h2><span class="muted">由常用到情境表達</span></div><div class="guide-grid"><article class="panel"><span class="tag">傾聽與接話</span><h2>相づち · 常用回應 100 句</h2><p>うん、そうなんですね、なるほど…<br>附讀音、中文、禮貌程度與完整對話。</p><a class="button primary" href="aizuchi.html">學習相づち · 100 句</a></article><article class="panel"><span class="tag">心情、狀態與動作</span><h2>擬態語 · 常用詞彙與例句 100 組</h2><p>しっかり、わくわく、にこにこ…<br>用中文說明與例句掌握細微語感。</p><a class="button primary" href="gitaigo.html">學習擬態語 · 100 組</a></article></div><p class="muted">按日常常見程度與實用性估排；非語料庫精確頻率排名。每筆可朗讀。</p>';

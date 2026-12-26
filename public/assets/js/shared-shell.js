@@ -1,6 +1,5 @@
 /* Shared sticky navigation and return-to-top controls. Native details support keyboard use. */
 (function () {
-  try { document.documentElement.dataset.theme=localStorage.getItem('theme')==='dark'?'dark':'light'; } catch {}
   if(document.body.dataset.supplement&&!document.querySelector('.site-header')){const h=document.createElement('header');h.className='site-header';h.innerHTML='<div class="header-inner"><a class="brand" href="layout.html">日語練習室<small>JAPANESE STUDY / N1 – N5</small></a><nav class="nav-links" aria-label="主要導覽"></nav></div>';document.body.prepend(h);}
   const header=document.querySelector('.site-header');
   if(header){
@@ -17,8 +16,8 @@
       tree.innerHTML=`<summary>學習選單</summary><div class="study-tree"><ul><li><a href="daily.html">生活單字 · 2,000 詞</a></li>${['n5','n4','n3','n2','n1'].map(l=>`<li><details class="level-branch"><summary>${l.toUpperCase()}</summary><ul>${`<li><a href="listening.html?level=${l}">聽力測驗 · 1,000 題</a></li><li><a href="grammar.html?level=${l}">文法練習 · 500 題</a></li><li><a href="grammar-overview.html?level=${l}">文法彙整 · 句型與例句</a></li>`}<li><details><summary>詞彙分類</summary><ul>${Object.entries(labels).map(([c,name])=>`<li><a href="${l}-${c}.html">${name}</a></li>`).join('')}</ul></details></li>${['n3','n4','n5'].includes(l)?`<li><a href="${l}.html">動詞變化與情境測驗</a></li>`:''}</ul></details></li>`).join('')}<li><a href="grammar-overview.html">全部文法彙整</a></li><li><a href="50.html">五十音練習</a></li><li><a href="sources.html">查看來源與實際詞量</a></li></ul></div>`;
       tree.querySelector('.study-tree > ul').insertAdjacentHTML('afterbegin', '<li><a href="aizuchi.html">相づち · 100 句</a></li><li><a href="gitaigo.html">擬態語 · 100 組</a></li>');
       nav.append(tree);
-      if(theme)nav.append(theme);
-      else {const b=document.createElement('button');b.textContent='切換主題';b.onclick=()=>{const v=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=v;try{localStorage.setItem('theme',v);}catch{}};nav.append(b);}
+      window.studyThemes.mount(nav,theme);
+      if(document.body.dataset.page==='home')home.setAttribute('aria-current','page');
       const close=()=>{tree.open=false;};
       document.addEventListener('click',e=>{if(!tree.contains(e.target))close();});
       document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tree.open){close();tree.querySelector('summary').focus();}});

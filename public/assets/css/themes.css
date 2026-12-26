@@ -1,0 +1,150 @@
+/* Each swatch uses the same tokens as the page. The two original palettes
+   remain in interface.css; only their miniature previews need local values. */
+.theme-list [data-theme=light] { --panel:#fff; --ink:#20352d; --accent:#256347; --soft:#edf4ef; color-scheme:light }
+.theme-list [data-theme=dark] { --panel:#1e2a23; --ink:#eef4ef; --accent:#a0d9b4; --soft:#293c30; color-scheme:dark }
+[data-theme] { --sun:#efa071 }
+[data-theme=sakura] {
+  color-scheme:light; --paper:#fff6f8; --panel:#fffdfd; --ink:#43212f; --muted:#795561;
+  --accent:#a12b55; --soft:#fce6ec; --line:#edccd7; --sun:#f39ca8; --radius:24px;
+}
+[data-theme=indigo] {
+  color-scheme:dark; --paper:#0e172b; --panel:#172540; --ink:#f2f7ff; --muted:#b3c5e3;
+  --accent:#92c7ff; --soft:#253959; --line:#36496a; --sun:#ffd9a1; --radius:14px;
+}
+[data-theme=paper] {
+  color-scheme:light; --paper:#f4eddd; --panel:#fffbef; --ink:#3b3024; --muted:#71604b;
+  --accent:#85411f; --soft:#f6e7cb; --line:#dbcaac; --sun:#ce6240; --radius:5px;
+}
+[data-theme=coffee] {
+  color-scheme:dark; --paper:#211a18; --panel:#302421; --ink:#fff6e8; --muted:#d9bfae;
+  --accent:#ffc38a; --soft:#49342a; --line:#60483b; --sun:#e98377; --radius:9px;
+}
+[data-theme=sea] {
+  color-scheme:light; --paper:#eef8fb; --panel:#fff; --ink:#10354b; --muted:#426477;
+  --accent:#006886; --soft:#d9f2f7; --line:#badfe7; --sun:#f8ad60; --radius:18px;
+}
+[data-theme=plum] {
+  color-scheme:dark; --paper:#1d172c; --panel:#2b2241; --ink:#faf4ff; --muted:#cfc1e1;
+  --accent:#d2b8ff; --soft:#42335b; --line:#574472; --sun:#ffadc8; --radius:22px;
+}
+[data-theme=citrus] {
+  color-scheme:light; --paper:#fbf9ec; --panel:#fffffb; --ink:#303a1b; --muted:#606944;
+  --accent:#526812; --soft:#f4efbf; --line:#dcdcb8; --sun:#f8b916; --radius:16px;
+}
+[data-theme=ink] {
+  color-scheme:dark; --paper:#000; --panel:#0c0c0c; --ink:#fff; --muted:#dedede;
+  --accent:#ffe55c; --soft:#282828; --line:#939393; --sun:#fff; --radius:3px;
+}
+:root:is([data-theme=ink],[data-theme=plum],[data-theme=coffee],[data-theme=indigo]) { --bad:#ffb0b5 }
+
+/* The header keeps the original quick switch alongside the palette. */
+#theme-picker { gap:6px; white-space:nowrap; padding:8px 12px }
+.theme-quick,.theme-heading button { width:44px; min-height:44px; padding:0 }
+@media(max-width:760px) {
+  .frozen-header .nav-links { justify-content:space-between; gap:0 }
+  .frozen-header .nav-links>:is(a,button),.frozen-header .study-menu>summary { font-size:14px; padding:8px 5px }
+  #theme-picker { padding:8px; gap:4px }
+}
+@media(max-width:370px) {
+  #theme-picker svg { display:none }
+  .frozen-header .nav-links>:is(a,button),.frozen-header .study-menu>summary { padding-inline:3px; font-size:13px }
+}
+html:has(.theme-dialog[open]) { overflow:hidden }
+.theme-dialog {
+  width:min(560px,calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 32px);
+  color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:0; box-shadow:0 20px 90px #0004; overscroll-behavior:contain;
+}
+.theme-dialog[open] { display:flex; flex-direction:column }
+.theme-dialog::backdrop { background:#0e152469; backdrop-filter:blur(4px) }
+.theme-heading,.theme-bottom { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; gap:6px }
+.theme-heading h2 { font-size:21px; margin:0 }
+.theme-heading button { border:0; border-radius:50% }
+.theme-list {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+  padding:6px 20px 10px; overflow:auto; overscroll-behavior:contain;
+}
+.theme-list label {
+  display:flex; align-items:center; gap:10px; padding:9px; border-radius:13px; cursor:pointer;
+  font-size:15px; font-weight:650; background:var(--panel); color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--ink) 22%,var(--panel));
+}
+.theme-list label:has(:checked) { box-shadow:inset 0 0 0 2px var(--accent); border-color:var(--accent) }
+.theme-list label:hover { background:var(--soft) }
+.theme-list input,.theme-bottom input { width:18px; height:18px; min-height:0; margin:0; accent-color:var(--accent); flex:none }
+.theme-list input { order:1; margin-left:auto }
+.theme-sample { display:block; background:var(--soft); border-radius:7px; overflow:hidden; width:62px }
+.theme-sample svg { display:block; width:100% }
+.theme-bottom { border-top:1px solid var(--line); padding-bottom:0 }
+.theme-bottom label { display:flex; gap:8px; align-items:center; cursor:pointer; font-size:15px; min-height:44px }
+.theme-dialog [role=status] { color:var(--muted); font-size:13px; margin:0 20px 12px; min-height:1.75em }
+@media(max-width:510px) {
+  .theme-heading,.theme-bottom { padding-inline:14px }
+  .theme-list { gap:8px; padding-inline:12px }
+  .theme-list label { font-size:14px; display:grid; grid-template-columns:1fr auto; gap:4px; padding:7px }
+  .theme-sample { width:100%; grid-column:1/-1; height:32px; display:grid; place-items:center }
+  .theme-sample svg { height:32px; width:auto }
+  .theme-dialog [role=status] { margin-inline:14px }
+}
+
+/* Skip long stacks of lesson links on small screens. */
+.level-shortcuts { display:none }
+@media(max-width:1249px) {
+  :root:not([data-theme=light],[data-theme=dark]) .level-shortcuts {
+    display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:18px;
+  }
+  .level-shortcuts a {
+    display:grid; place-items:center; min-height:46px; font-weight:700;
+    background:var(--panel); border:1px solid var(--line); border-radius:min(14px,var(--radius)); text-decoration:none;
+  }
+  .level-shortcuts a:hover { color:var(--paper); background:var(--accent) }
+  .grid>.card[id]:target { border-color:var(--accent) }
+}
+
+/* Enhanced study surfaces are opt-in. */
+.hero>.scenery { display:none }
+:root:not([data-theme=light],[data-theme=dark]) {
+  --shadow:0 5px 20px color-mix(in srgb,var(--ink) 5%,transparent);
+  --tint:color-mix(in srgb,var(--accent) 5%,var(--panel));
+  & :focus-visible { outline-color:var(--accent) }
+  & .frozen-header { border-bottom:1px solid var(--line); box-shadow:var(--shadow) }
+  & .brand::before { content:""; display:inline-block; width:.65em; height:.65em; margin-right:8px; border-radius:50%; background:var(--sun) }
+  & .hero { background:linear-gradient(115deg,var(--panel) 35%,var(--soft)); border-radius:var(--radius); overflow:hidden }
+  & .hero-mark { display:none }
+  & .stat strong { font-size:clamp(23px,2.4vw,32px) }
+  & .section-head h2 { border-left:5px solid var(--accent); padding-inline-start:12px }
+  & :is(.card,.word-card,.panel,.toolbar,.supplement-grid>.container) { border-radius:var(--radius); box-shadow:var(--shadow) }
+  & .panel .toolbar { box-shadow:none }
+  & .card { background:linear-gradient(var(--tint),var(--panel) 25%) }
+  & .card h2 { color:var(--accent); font-size:34px }
+  & .card .links .button { padding-inline:12px; justify-content:space-between; gap:6px }
+  & .card .links .button::after { content:"›"; font-size:20px; line-height:1 }
+  & .word-card h2 { margin-bottom:6px; color:var(--accent) }
+  & .word-card:focus-within,& .word-card:hover { border-color:var(--accent) }
+  & .word-card .word-actions button { flex:1; background:var(--tint) }
+  & .word-card .word-actions button:is(:hover,[aria-pressed=true]) { background:var(--accent); color:var(--paper) }
+  & .word-card .word-examples>summary { background:var(--soft); border-radius:min(var(--radius),12px); padding-inline:12px; color:var(--accent) }
+  & .word-examples-content { border-color:var(--accent) }
+  & :is(.tag,.inline-nav a,.button,button,input,select,.vocabulary-search-link) { border-radius:min(var(--radius),12px) }
+  & :is(.nav-links>a,.inline-nav a,.vocabulary-search-link)[aria-current=page] { background:var(--accent); color:var(--paper) }
+  & .frozen-pagination { background:var(--tint); box-shadow:0 -3px 16px #0001 }
+  & .frozen-pagination button:not([data-page-scroll],:disabled) { background:var(--accent); color:var(--paper) }
+  & :is(.option,.listening-option,.options-area label):hover { border-color:var(--accent) }
+  & .option.incorrect { border-color:var(--bad) }
+  & .question { color:var(--ink) }
+  @media(min-width:851px) {
+    & .hero { grid-template-columns:minmax(0,1fr) 30% }
+    & .hero>.scenery { display:block; width:100%; border-radius:50% 50% var(--radius) var(--radius) }
+  }
+}
+:root:is([data-theme=paper],[data-theme=coffee]) :is(h1,.word-card h2,[lang=ja]) {
+  font-family:"Yu Mincho","Noto Serif JP","PMingLiU",serif;
+}
+:root[data-theme=ink] { --shadow:none }
+:root[data-theme=ink] a:not(.button,.brand,.vocabulary-search-link) { text-decoration:underline; text-underline-offset:4px }
+:root[data-large-reading] {
+  & :is(.word-card,.guide-card,.practice,.listening-question,.expression-card,.supplement-grid) { font-size:19px }
+  & :is(.word-card h2,.guide-card h2,.practice .question,.question) { font-size:clamp(30px,4vw,38px) }
+  & :is(.word-example [lang=ja],.guide-example [lang=ja],.listening-explanation [lang=ja],.listening-cloze,.supplement-grid .item) { font-size:22px }
+  & :is(.word-explanation p,.word-example p,.word-card .example-translation,.word-card summary,.option,.options-area label,.listening-option) { font-size:18px }
+}

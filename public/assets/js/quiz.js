@@ -220,13 +220,4 @@ function speakText() {
     window.speechSynthesis.speak(utterance);
 }
 
-function toggleTheme() {
-    const theme = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.body.setAttribute('data-theme', theme);
-    try { localStorage.setItem('theme', theme); } catch {}
-}
-
-try {
-    if (localStorage.getItem('theme') === 'dark') document.body.setAttribute('data-theme', 'dark');
-} catch {}
 window.onload = initializeQuiz;
