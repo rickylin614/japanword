@@ -2,6 +2,42 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const pageJumpButtons = '<button type="button" data-page-scroll="top">回到頂部</button><button type="button" data-page-scroll="bottom">到底部</button>';
+  // One-based page numbers for all lists. Keep existing control IDs for keyboard focus.
+  function renderPagination(prefix, current, pages, changePage) {
+    const bar = $(prefix + '-pagination');
+    const suffix = prefix === 'word' ? '-page' : '';
+    const prev = prefix + '-prev' + suffix;
+    const next = prefix + '-next' + suffix;
+    bar.innerHTML = `<button id="${prev}" ${current===1?'disabled':''}>上一頁</button>
+      <form class="page-jump">
+        <input aria-label="頁碼，共 ${pages} 頁" type="number" inputmode="numeric" enterkeyhint="go"
+          min="1" max="${pages}" value="${current}" required ${pages===1?'disabled':''}>
+        <span>/</span>
+        <button type="button" class="page-last" title="跳到最後一頁" aria-label="跳到最後一頁，第 ${pages} 頁" ${current===pages?'disabled':''}>${pages}</button>
+        <button type="submit" ${pages===1?'disabled':''}>跳頁</button>
+      </form>
+      <button id="${next}" ${current===pages?'disabled':''}>下一頁</button>${pageJumpButtons}`;
+    const form = bar.querySelector('form');
+    const input = form.querySelector('input');
+    function go(page, focusId) {
+      if (page !== current) changePage(page);
+      else input.value = current;
+      $(prefix + '-count').scrollIntoView({block:'start'});
+      const target = focusId && $(focusId);
+      (target && !target.disabled ? target : bar.querySelector('[type=submit]')).focus({preventScroll:true});
+    }
+    input.onfocus = () => input.select();
+    input.onkeydown = event => {
+      if (event.key === 'Escape') { input.value = current; input.blur(); }
+    };
+    form.onsubmit = event => {
+      event.preventDefault();
+      go(input.valueAsNumber);
+    };
+    form.querySelector('.page-last').onclick = () => go(pages);
+    $(prev).onclick = () => go(current - 1, prev);
+    $(next).onclick = () => go(current + 1, next);
+  }
   document.addEventListener('click', event => {
     const button = event.target.closest('.frozen-pagination [data-page-scroll]');
     if (!button) return;
@@ -99,7 +135,7 @@
   }
   function home() {
     const total = stats(allGrammar);
-    $('main').innerHTML = `<section class="hero"><div><p class="eyebrow">YOUR DAILY JAPANESE PRACTICE</p><h1>一步一步，把日文練熟。</h1><p class="subtitle">從詞彙到句型，依照自己的步調練習。選擇等級開始，或回到錯題，把不熟悉的地方再練一次。</p><p><a href="daily.html">生活單字 · 2,000 詞</a>　從網路用語到租屋、就醫</p><div class="stats"><div class="stat"><strong>${allGrammar.length}</strong><span>文法情境題</span></div><div class="stat"><strong>${Object.values(window.JP_VOCABULARY).flatMap(categories=>Object.values(categories)).reduce((total,bank)=>total+bank.length,0)}</strong><span>詞彙條目</span></div><div class="stat"><strong>${total.done}</strong><span>已練文法題</span></div><div class="stat"><strong>${total.wrong}</strong><span>待複習錯題</span></div></div></div><div class="hero-mark" lang="ja" aria-hidden="true">学</div></section><div class="section-head"><h2>選擇學習等級</h2><span class="muted">基礎 → 進階</span></div><div class="grid">${['n5','n4','n3','n2','n1'].map(l=>`<section class="card"><span class="tag">${l==='n5'?'建立基礎':l==='n4'?'累積實力':l==='n3'?'活用表達':'精進表達'}</span><h2>${l.toUpperCase()}</h2><p class="muted">${l==='n5'?'掌握基礎詞彙、助詞與日常句型':l==='n4'?'累積常用詞彙、動詞變化與複句':l==='n3'?'活用詞彙辨析、推論與進階句型':'精進詞彙運用、論述與書面表達'}</p><div class="links">${`<a class="button" href="listening.html?level=${l}">聽力測驗 · 1,000 題</a><a class="button primary" href="grammar.html?level=${l}">文法練習 · ${window.JP_GRAMMAR[l].length} 題</a><a class="button" href="grammar-overview.html?level=${l}">文法彙整 · 句型與例句</a>${['n3','n4','n5'].includes(l)?`<a class="button" href="${l}.html">動詞變化與情境測驗</a>`:`<a class="button" href="${l}-verbs.html">動詞讀音與詞義測驗</a>`}`}${categoriesFor(l).map(c=>{const t=labels[c];return `<a class="button" href="${l}-${c}.html">${t} · ${window.JP_VOCABULARY[l][c].length} 詞</a>`;}).join('')}</div></section>`).join('')}</div><section class="panel" style="margin-top:24px"><h2>共用學習資源</h2><p>查看 N1～N5 詞彙的來源、JMdict 核對紀錄及各級實際收錄數量。</p><a class="button" href="sources.html">查看來源與實際詞量</a><h2>練習方式</h2><p>詞彙頁可搜尋、收藏、練讀音或中文。文法以 10 題、20 題或全題練習；答題後顯示解析，錯題可另外重練。</p><p class="muted">完成狀態、收藏與未完成的文法練習保存在此瀏覽器；切換頁面後仍可繼續。文法統計以每題最近一次作答為準。</p></section>`;
+    $('main').innerHTML = `<section class="hero"><div><p class="eyebrow">YOUR DAILY JAPANESE PRACTICE</p><h1>一步一步，把日文練熟。</h1><p class="subtitle">從詞彙到句型，依照自己的步調練習。選擇等級開始，或回到錯題，把不熟悉的地方再練一次。</p><p><a href="daily.html">生活單字 · 3,000 詞</a>　新增高頻口語、網路用語與生活情境</p><div class="stats"><div class="stat"><strong>${allGrammar.length}</strong><span>文法情境題</span></div><div class="stat"><strong>${Object.values(window.JP_VOCABULARY).flatMap(categories=>Object.values(categories)).reduce((total,bank)=>total+bank.length,0)}</strong><span>詞彙條目</span></div><div class="stat"><strong>${total.done}</strong><span>已練文法題</span></div><div class="stat"><strong>${total.wrong}</strong><span>待複習錯題</span></div></div></div><div class="hero-mark" lang="ja" aria-hidden="true">学</div></section><div class="section-head"><h2>選擇學習等級</h2><span class="muted">基礎 → 進階</span></div><div class="grid">${['n5','n4','n3','n2','n1'].map(l=>`<section class="card"><span class="tag">${l==='n5'?'建立基礎':l==='n4'?'累積實力':l==='n3'?'活用表達':'精進表達'}</span><h2>${l.toUpperCase()}</h2><p class="muted">${l==='n5'?'掌握基礎詞彙、助詞與日常句型':l==='n4'?'累積常用詞彙、動詞變化與複句':l==='n3'?'活用詞彙辨析、推論與進階句型':'精進詞彙運用、論述與書面表達'}</p><div class="links">${`<a class="button" href="listening.html?level=${l}">聽力測驗 · 1,000 題</a><a class="button primary" href="grammar.html?level=${l}">文法練習 · ${window.JP_GRAMMAR[l].length} 題</a><a class="button" href="grammar-overview.html?level=${l}">文法彙整 · 句型與例句</a>${['n3','n4','n5'].includes(l)?`<a class="button" href="${l}.html">動詞變化與情境測驗</a>`:`<a class="button" href="${l}-verbs.html">動詞讀音與詞義測驗</a>`}`}${categoriesFor(l).map(c=>{const t=labels[c];return `<a class="button" href="${l}-${c}.html">${t} · ${window.JP_VOCABULARY[l][c].length} 詞</a>`;}).join('')}</div></section>`).join('')}</div><section class="panel" style="margin-top:24px"><h2>共用學習資源</h2><p>查看 N1～N5 詞彙的來源、JMdict 核對紀錄及各級實際收錄數量。</p><a class="button" href="sources.html">查看來源與實際詞量</a><h2>練習方式</h2><p>詞彙頁可搜尋、收藏、練讀音或中文。文法以 10 題、20 題或全題練習；答題後顯示解析，錯題可另外重練。</p><p class="muted">完成狀態、收藏與未完成的文法練習保存在此瀏覽器；切換頁面後仍可繼續。文法統計以每題最近一次作答為準。</p></section>`;
   }
   function conversation() {
     const kind = document.body.dataset.category === 'gitaigo' ? 'gitaigo' : 'aizuchi';
@@ -120,8 +156,10 @@
       pageIndex = Math.min(pageIndex, pages-1);
       $('expression-count').textContent = `符合 ${filtered.length} / ${bank.length} 筆 · 依常用順序 · 第 ${pageIndex+1} / ${pages} 頁（保留原編號）`;
       $('expression-list').innerHTML = filtered.length ? filtered.slice(pageIndex*size, (pageIndex+1)*size).map(w => `<article class="panel guide-card expression-card"><span class="tag">#${String(w.rank).padStart(3,'0')} · ${esc(w.tag)}</span><h2 lang="ja">${esc(w.word)}</h2>${w.reading !== w.word ? `<p class="muted" lang="ja">${esc(w.reading)}</p>` : ''}<p><strong>${esc(w.meaning)}</strong></p><p class="muted">${esc(w.note)}</p>${isAizuchi && window.JP_AIZUCHI_AUDIO?.entries[w.id]?`<p class="muted expression-prosody">情境：${esc(window.JP_AIZUCHI_AUDIO.entries[w.id].intent)}</p>`:''}<div class="guide-example"><p lang="ja">${esc(w.example)}</p><p>${esc(w.translation)}</p></div><div class="actions"><button data-expression="${w.id}" data-part="word" aria-label="朗讀表達 ${esc(w.word)}">朗讀表達</button><button data-expression="${w.id}" data-part="example" aria-label="朗讀例句 ${esc(w.word)}">${isAizuchi ? '朗讀對話' : '朗讀例句'}</button></div></article>`).join('') : '<p class="empty">沒有符合的內容，請更換關鍵字或選擇全部類型。</p>';
-      $('expression-pagination').innerHTML = `<button id="expression-prev" ${pageIndex===0?'disabled':''}>上一頁</button><span>${pageIndex+1} / ${pages}</span><button id="expression-next" ${pageIndex+1>=pages?'disabled':''}>下一頁</button>${pageJumpButtons}`;
-      for (const [id, step] of [['expression-prev',-1],['expression-next',1]]) $(id).onclick = () => {pageIndex += step; draw(); $('expression-count').scrollIntoView({block:'start'}); $(id).focus();};
+      renderPagination('expression', pageIndex + 1, pages, page => {
+        pageIndex = page - 1;
+        draw();
+      });
     }
     for (const id of ['expression-search','expression-tag','expression-size']) $(id).addEventListener(id==='expression-search'?'input':'change', () => {pageIndex=0; draw();});
     $('expression-list').onclick = e => {
@@ -179,8 +217,10 @@
       $('global-search-count').textContent=terms.length?`找到 ${found.length} 筆詞彙 · 第 ${pageIndex+1} / ${pages} 頁`:`可搜尋 ${entries.length} 筆詞彙 · 請輸入關鍵字`;
       $('global-search-list').innerHTML=found.length?found.slice(pageIndex*pageSize,(pageIndex+1)*pageSize).map(entry=>wordCardMarkup(entry.word,entry)).join(''):`<p class="empty">${terms.length?'沒有符合的詞彙，請換個關鍵字試試。':'輸入日文、假名或中文，開始搜尋全部等級的詞彙。'}</p>`;
       $('global-search-pagination').hidden=!found.length;
-      $('global-search-pagination').innerHTML=`<button id="global-search-prev" ${pageIndex===0?'disabled':''}>上一頁</button><span role="status" aria-label="目前頁碼">${pageIndex+1} / ${pages}</span><button id="global-search-next" ${pageIndex+1>=pages?'disabled':''}>下一頁</button>${pageJumpButtons}`;
-      for(const [id,step] of [['global-search-prev',-1],['global-search-next',1]])$(id).onclick=()=>{pageIndex+=step;draw();$('global-search-count').scrollIntoView({block:'start'});$(id).focus();};
+      renderPagination('global-search', pageIndex + 1, pages, page => {
+        pageIndex = page - 1;
+        draw();
+      });
     }
     function search() {
       pageIndex=0;
@@ -282,8 +322,10 @@
       document.querySelectorAll('[data-favorite-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.favoriteCategory===selectedCategory)));
       $('favorites-list').innerHTML=filtered.length?filtered.slice(pageIndex*pageSize,(pageIndex+1)*pageSize).map(e=>wordCardMarkup(e.word,e)).join(''):all.length?'<div class="empty"><p>目前篩選條件沒有收藏單字。</p><button id="favorites-reset">顯示全部收藏</button></div>':'<div class="empty"><p>還沒有收藏單字。到詞彙頁點擊「☆ 收藏」，就會出現在這裡。</p><a class="button" href="n5-nouns.html">前往詞彙頁</a></div>';
       $('favorites-pagination').hidden=!filtered.length;
-      $('favorites-pagination').innerHTML=`<button id="favorites-prev" ${pageIndex===0?'disabled':''}>上一頁</button><span role="status" aria-label="目前頁碼">${pageIndex+1} / ${pages}</span><button id="favorites-next" ${pageIndex+1>=pages?'disabled':''}>下一頁</button>${pageJumpButtons}`;
-      for(const [id,step] of [['favorites-prev',-1],['favorites-next',1]])$(id).onclick=()=>{pageIndex+=step;draw();$('favorites-count').scrollIntoView({block:'start'});$(id).focus();};
+      renderPagination('favorites', pageIndex + 1, pages, page => {
+        pageIndex = page - 1;
+        draw();
+      });
       if($('favorites-reset'))$('favorites-reset').onclick=()=>{selectedCategory='all';document.querySelector('[data-favorite-level="all"]').click();};
     }
     document.querySelector('.favorite-filters').onclick=event=>{
@@ -316,7 +358,7 @@
     const topics = new Map();
     if (daily) for (const w of bank) topics.set(w.topic,(topics.get(w.topic)||0)+1);
     const topicOptions = '<option value="">全部主題</option>'+Array.from(topics,([topic,count])=>`<option value="${esc(topic)}">${esc(topic)} · ${count} 詞</option>`).join('');
-    $('main').innerHTML = `<p class="eyebrow">VOCABULARY / ${level.toUpperCase()}</p><h1>${daily ? "生活單字" : level.toUpperCase()+" "+labels[category]}</h1><p class="subtitle">共 ${bank.length} 詞 · 練讀音、記詞義，透過搜尋與收藏安排自己的複習。</p><details class="source-note"><summary>收錄範圍與資料來源</summary>${daily?`<p>依日常情境選詞，排除本站 N1～N5 已收錄的詞形、異寫與讀音。JLPT 沒有公布完整詞表，這裡的範圍以本站教材為準。每詞附一組日中例句，單字與例句均由 VOICEVOX 四国めたん朗讀。</p>`:`<p>依公開分級詞表與 JMdict 核對，同義異寫合併，用法不同的寫法分卡說明；各級可能重疊，非官方考試清單。<a href="sources.html">查看來源與實際詞量</a></p>${category==='verbs'&&['n3','n4','n5'].includes(level)?`<p>原分級詞表的動詞另可進入<a href="${level}.html">動詞變化與情境測驗</a>。</p>`:''}`}</details><nav class="toolbar vocabulary-navigation" aria-label="詞彙分類"><label>切換等級<select id="vocabulary-level">${['n1','n2','n3','n4','n5','daily'].map(l=>`<option value="${l}" ${l===level?'selected':''}>${levelName(l)}</option>`).join('')}</select></label><label class="grow">${daily?"切換主題":"切換詞性"}<select id="vocabulary-category">${daily?topicOptions:(category==='adjectives'?['adjectives',...categoriesFor(level)]:categoriesFor(level)).map(c=>`<option value="${c}" ${c===category?'selected':''}>${labels[c]} · ${c==='adjectives'?bank.length:window.JP_VOCABULARY[level][c].length} 詞</option>`).join('')}</select></label></nav><div class="toolbar"><label class="grow">搜尋詞彙<input id="search" type="search" placeholder="日文、假名、中文或${daily?'主題':'詞性'}"></label><label>顯示範圍<select id="scope"><option value="all">全部詞彙</option><option value="favorites">只看收藏</option></select></label><label>練習題型<select id="word-mode"><option value="reading">日文 → 假名</option><option value="meaning">日文 → 中文</option></select></label><label>每輪題數<select id="word-size"><option value="20">20 題</option><option value="50">50 題</option><option value="all">全部符合詞彙</option></select></label><button id="word-start" class="primary">練習目前詞彙</button></div><p id="word-count" role="status"></p><div id="word-list" class="word-grid"></div><nav id="word-pagination" class="actions frozen-pagination" aria-label="單字清單分頁"></nav><section id="word-practice" class="panel practice" hidden></section><section id="retired-favorites" class="panel" hidden></section>`;
+    $('main').innerHTML = `<p class="eyebrow">VOCABULARY / ${level.toUpperCase()}</p><h1>${daily ? "生活單字" : level.toUpperCase()+" "+labels[category]}</h1><p class="subtitle">共 ${bank.length} 詞 · 練讀音、記詞義，透過搜尋與收藏安排自己的複習。</p><details class="source-note"><summary>收錄範圍與資料來源</summary>${daily?`<p>「高頻口語」依 <a href="https://www2.ninjal.ac.jp/conversation/cejc/cejc-wc.html">國立國語研究所『日本語日常会話コーパス』短単位語彙表・語数表 ver.2022.09</a> 雜談次數排序，同次數按 <a href="https://jiten.moe/frequency-dictionaries">Jiten 日劇字幕排名</a> 排序。讀音參考 JMdict © EDRDG。Jiten 與 JMdict 衍生資料依 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 授權。參考小磯花絵ほか（2022）「『日本語日常会話コーパス』の設計と特徴」。</p><p>依日常情境選詞，排除本站 N1～N5 已收錄的詞形、異寫與讀音。JLPT 沒有公布完整詞表，這裡的範圍以本站教材為準。每詞附一組日中例句，單字與例句均由 VOICEVOX 四国めたん朗讀。</p>`:`<p>依公開分級詞表與 JMdict 核對，同義異寫合併，用法不同的寫法分卡說明；各級可能重疊，非官方考試清單。<a href="sources.html">查看來源與實際詞量</a></p>${category==='verbs'&&['n3','n4','n5'].includes(level)?`<p>原分級詞表的動詞另可進入<a href="${level}.html">動詞變化與情境測驗</a>。</p>`:''}`}</details><nav class="toolbar vocabulary-navigation" aria-label="詞彙分類"><label>切換等級<select id="vocabulary-level">${['n1','n2','n3','n4','n5','daily'].map(l=>`<option value="${l}" ${l===level?'selected':''}>${levelName(l)}</option>`).join('')}</select></label><label class="grow">${daily?"切換主題":"切換詞性"}<select id="vocabulary-category">${daily?topicOptions:(category==='adjectives'?['adjectives',...categoriesFor(level)]:categoriesFor(level)).map(c=>`<option value="${c}" ${c===category?'selected':''}>${labels[c]} · ${c==='adjectives'?bank.length:window.JP_VOCABULARY[level][c].length} 詞</option>`).join('')}</select></label></nav><div class="toolbar"><label class="grow">搜尋詞彙<input id="search" type="search" placeholder="日文、假名、中文或${daily?'主題':'詞性'}"></label><label>顯示範圍<select id="scope"><option value="all">全部詞彙</option><option value="favorites">只看收藏</option></select></label><label>練習題型<select id="word-mode"><option value="reading">日文 → 假名</option><option value="meaning">日文 → 中文</option></select></label><label>每輪題數<select id="word-size"><option value="20">20 題</option><option value="50">50 題</option><option value="all">全部符合詞彙</option></select></label><button id="word-start" class="primary">練習目前詞彙</button></div><p id="word-count" role="status"></p><div id="word-list" class="word-grid"></div><nav id="word-pagination" class="actions frozen-pagination" aria-label="單字清單分頁"></nav><section id="word-practice" class="panel practice" hidden></section><section id="retired-favorites" class="panel" hidden></section>`;
     $('vocabulary-level').onchange=event=>{const next=event.target.value;if(next==="daily"){location.href="daily.html";return;}const nextCategory=categoriesFor(next).includes(category)?category:'nouns';location.href=next+'-'+nextCategory+'.html';};
     if (!daily) $('vocabulary-category').onchange=event=>{location.href=level+'-'+event.target.value+'.html';};
     function drawRetired() {
@@ -335,9 +377,10 @@
       const pages = Math.max(1,Math.ceil(filtered.length/pageSize));
       pageIndex=Math.min(pageIndex,pages-1);
       $('word-count').textContent = `符合 ${filtered.length} / ${bank.length} 詞 · 第 ${pageIndex+1} / ${pages} 頁`;
-      $('word-pagination').innerHTML = `<button id="word-prev-page" ${pageIndex===0?'disabled':''}>上一頁</button><span role="status" aria-label="目前頁碼">${pageIndex+1} / ${pages}</span><button id="word-next-page" ${pageIndex+1>=pages?'disabled':''}>下一頁</button>${pageJumpButtons}`;
-      $('word-prev-page').onclick=()=>{pageIndex--;draw();$('word-count').scrollIntoView({block:'start'});$('word-prev-page').focus();};
-      $('word-next-page').onclick=()=>{pageIndex++;draw();$('word-count').scrollIntoView({block:'start'});$('word-next-page').focus();};
+      renderPagination('word', pageIndex + 1, pages, page => {
+        pageIndex = page - 1;
+        draw();
+      });
       $('word-start').disabled = !filtered.length;
       $('word-list').innerHTML = filtered.length ? filtered.slice(pageIndex*pageSize,(pageIndex+1)*pageSize).map(w=>wordCardMarkup(w)).join('') : '<p class="empty">沒有符合條件的詞彙，試試其他搜尋字或切回全部。</p>';
     }
@@ -486,8 +529,10 @@
         const example=(sentence,i)=>`<div class="guide-example"><p lang="ja">${esc(sentence)}</p><button data-guide-speak="${g.id}" data-example="${i}" aria-label="朗讀例句 ${i+1}">🔊 朗讀</button></div>`;
         return `<article class="panel guide-card"><span class="tag">${g.level.toUpperCase()} · ${g.questionIds.length} 題</span><h2>${esc(g.title)}</h2><p class="guide-pattern" lang="ja">${esc(g.pattern)}</p><h3>接續</h3><p>${esc(g.connection)}</p><h3>用法</h3><p>${esc(g.explanation)}</p><h3>例句</h3>${g.examples.slice(0,2).map(example).join('')}<details><summary>查看其餘 ${g.examples.length-2} 個例句</summary>${g.examples.slice(2).map((s,i)=>example(s,i+2)).join('')}</details><a class="button primary" href="grammar.html?level=${g.level}&amp;pattern=${g.id}">練習這個用法 · ${g.questionIds.length} 題</a></article>`;
       }).join(''):'<p class="panel">沒有符合的文法，請嘗試其他關鍵字或等級。</p>';
-      $('guide-pagination').innerHTML=`<button id="guide-prev" ${currentPage===1?'disabled':''}>上一頁</button><span>${currentPage} / ${pages}</span><button id="guide-next" ${currentPage===pages?'disabled':''}>下一頁</button>${pageJumpButtons}`;
-      for(const [id,step] of [['guide-prev',-1],['guide-next',1]]) $(id).onclick=()=>{currentPage+=step;draw();$('guide-count').scrollIntoView({block:'start'});$(id).focus();};
+      renderPagination('guide', currentPage, pages, page => {
+        currentPage = page;
+        draw();
+      });
     }
     $('guide-list').onclick=e=>{const b=e.target.closest('[data-guide-speak]');if(!b)return;const g=guide.find(g=>g.id===b.dataset.guideSpeak);if(g){const index=Number(b.dataset.example);const recording=window.JP_GRAMMAR_AUDIO?.[g.level]?.[g.id]?.[index];if(recording)playRecording(recording);else speak(g.examples[index]);}};
     $('guide-search').oninput=()=>{currentPage=1;draw();};

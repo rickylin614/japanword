@@ -96,7 +96,7 @@ async function main() {
     await page.locator('#start').click();assert.match(await page.locator('.quiz-top').innerText(),/N2/);
     await page.evaluate(()=>localStorage.removeItem('jp-learning-v1'));
     await go('layout.html');
-    assert.match(await page.locator('.stats').innerText(),/10016/);
+    assert.match(await page.locator('.stats').innerText(),/11016/);
     for(const level of ['n3','n4','n5'])assert.equal(await page.locator(`.card a[href="${level}.html"]`).count(),1);
     for(const category of ['nouns','verbs','i_adjectives','na_adjectives','others'])assert.equal(await page.locator('.card a[href="n5-'+category+'.html"]').count(),1);
     const links=await page.locator('a[href]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')).filter(h=>!/^(?:#|[a-z][a-z0-9+.-]*:|\/\/)/i.test(h)));
@@ -105,7 +105,7 @@ async function main() {
     await go('n3-nouns.html');await page.locator('.favorite').first().click();await page.reload();await page.selectOption('#scope','favorites');assert.equal(await page.locator('.word-card').count(),1);
     await page.fill('#search','不存在的詞彙');assert.ok(await page.locator('#word-start').isDisabled());
     await page.fill('#search','');await page.selectOption('#scope','all');await page.fill('#search','えいきょう');assert.equal(await page.locator('.word-card').count(),1);
-    await page.locator('#word-start').click();await page.locator('#word-prompt-speech').click();await assertCurrentWordAudio('n3');assert.equal(await page.locator('#word-feedback').innerText(),'');await page.fill('#reading-answer','エイキョウ');await page.locator('button[type=submit]').click();assert.match(await page.locator('#word-feedback').innerText(),/答對/);await page.locator('#word-speech').click();await assertCurrentWordAudio('n3');await page.locator('#word-next').click();assert.match(await page.locator('#word-practice').innerText(),/答對 1 \/ 1/);
+    await page.locator('#word-start').click();await page.locator('#word-prompt-speech').click();await assertCurrentWordAudio('n3');assert.equal(await page.locator('#word-feedback').innerText(),'');await page.fill('#reading-answer','エイキョウ');await page.getByRole('button',{name:'提交答案',exact:true}).click();assert.match(await page.locator('#word-feedback').innerText(),/答對/);await page.locator('#word-speech').click();await assertCurrentWordAudio('n3');await page.locator('#word-next').click();assert.match(await page.locator('#word-practice').innerText(),/答對 1 \/ 1/);
     await page.locator('#word-close').click();await page.selectOption('#word-mode','meaning');await page.locator('#word-start').click();await page.getByRole('button',{name:'影響',exact:true}).click();assert.match(await page.locator('#word-feedback').innerText(),/答對/);
     for(const level of ['n5','n4','n3','n2','n1']) {
       await go(`grammar.html?level=${level}`);await page.selectOption('#grammar-scope','wrong');await page.locator('#start').click();assert.match(await page.locator('#empty-pool').innerText(),/沒有錯題/);
@@ -183,7 +183,7 @@ async function main() {
         const word=await page.locator('#word-practice h2').innerText();const item=await page.evaluate(({level,category,word})=>window.JP_VOCABULARY[level][category].find(w=>w.word===word),{level,category,word});
         await page.locator('#word-prompt-speech').click();await assertCurrentWordAudio(level);
         assert.equal(await page.locator('#word-feedback').innerText(),'');
-        if(mode==='reading'){await page.fill('#reading-answer',item.reading);await page.locator('button[type=submit]').click();}
+        if(mode==='reading'){await page.fill('#reading-answer',item.reading);await page.getByRole('button',{name:'提交答案',exact:true}).click();}
         else await page.getByRole('button',{name:item.meaning,exact:true}).click();
         assert.match(await page.locator('#word-feedback').innerText(),/答對/);
         await page.locator('#word-next').click();assert.match(await page.locator('#word-practice').innerText(),/答對 1 \/ 1/);await page.locator('#word-close').click();

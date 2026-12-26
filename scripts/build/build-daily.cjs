@@ -31,7 +31,7 @@ for (const item of fs.readFileSync(path.join(ROOT_DIR,'data/vocabulary/daily.txt
   words.push({id:'daily-'+Buffer.from(word).toString('base64url'),word,reading,meaning,aliases,topic,category:'daily',sourceLevel:'daily'});
 }
 if (conflicts.length) throw Error('Duplicate vocabulary: '+conflicts.join(', '));
-if (words.length!==2000) throw Error('Expected 2000 daily words, got '+words.length);
+if (words.length!==3000) throw Error('Expected 3000 daily words, got '+words.length);
 console.log('Daily vocabulary: '+words.length+' entries, no spelling or reading collisions.');
 fs.writeFileSync(path.join(dir,'daily-data.js'),'window.JP_VOCABULARY.daily = '+JSON.stringify({daily:words})+';\n');
 require('./build-daily-examples.cjs')(words);

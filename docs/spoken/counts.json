@@ -1,0 +1,34 @@
+{
+  "cards": 10016,
+  "cejcRows": 29534,
+  "skipped": 6283,
+  "dramaRows": 222695,
+  "jmdict": 218840,
+  "shortlist": 330,
+  "selectedCEJCRows": 23251,
+  "both": {
+    "total": 11925,
+    "chat": 9808,
+    "ten": 977
+  },
+  "cejc": {
+    "total": 398,
+    "chat": 276,
+    "ten": 24
+  },
+  "drama": {
+    "total": 99884,
+    "chat": 0,
+    "ten": 0
+  },
+  "review": {
+    "total": 64333,
+    "chat": 2582,
+    "ten": 239
+  },
+  "covered": {
+    "total": 9694,
+    "chat": 6514,
+    "ten": 3054
+  }
+}

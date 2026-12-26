@@ -2,10 +2,10 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {resolveFile}=require('../lib/paths.cjs');
 const {hash}=require('./vocabulary-speech-plan.cjs');
-module.exports=function pack(jobs,records){
+module.exports=function pack(jobs,records,{index={},examples={},packs=[]}={}){
   const folder='audio/daily/';
   fs.mkdirSync(resolveFile(folder),{recursive:true});
-  const index={},examples={},packs=[];
+  const firstPack=packs.length;
   const count=jobs.length/2;
   for(let start=0;start<count;start+=16){
     const clips=[];
@@ -35,5 +35,5 @@ module.exports=function pack(jobs,records){
     'window.JP_EXAMPLE_AUDIO ||= {};',
     'window.JP_EXAMPLE_AUDIO.daily = '+JSON.stringify(examples)+';',''
   ].join('\n'));
-  console.log(jobs.length+' MP3s in '+packs.length+' packs');
+  console.log(jobs.length+' MP3s in '+(packs.length-firstPack)+' packs');
 };

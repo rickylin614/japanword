@@ -148,3 +148,109 @@ html:has(.theme-dialog[open]) { overflow:hidden }
   & :is(.word-example [lang=ja],.guide-example [lang=ja],.listening-explanation [lang=ja],.listening-cloze,.supplement-grid .item) { font-size:22px }
   & :is(.word-explanation p,.word-example p,.word-card .example-translation,.word-card summary,.option,.options-area label,.listening-option) { font-size:18px }
 }
+
+/* Word cards: keep both classic themes intact, including their button sizes. */
+:root:not([data-theme=light],[data-theme=dark]) .word-card {
+  --key-radius:999px;
+  --lift:4px;
+  --shade:color-mix(in srgb,var(--accent) 18%,transparent);
+  --face:linear-gradient(165deg,var(--panel),var(--soft));
+  --edge:color-mix(in srgb,var(--accent) 32%,var(--panel));
+  --key-shadow:0 var(--lift) 0 var(--edge),0 7px 13px var(--shade),inset 0 1px 1px #ffffff40;
+  --filled:var(--accent);
+  --on-filled:var(--paper);
+
+  & .word-actions { gap:12px; padding-block:14px 8px }
+  & :is(.word-actions button,.word-example button) {
+    min-height:46px; min-width:0; padding:8px 10px; border-radius:var(--key-radius);
+    border:1px solid var(--edge); background:var(--face); color:var(--accent);
+    font-size:15px; font-weight:700; gap:7px; box-shadow:var(--key-shadow);
+    transition:transform .15s,box-shadow .15s,filter .15s;
+  }
+  & .word-example button { padding-inline:16px; margin-bottom:7px }
+  & :is([data-speak],[data-example-speak])::before {
+    content:""; width:18px; height:18px; flex:none; background:currentColor;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 9h4l6-5v16l-6-5H2Z'/%3E%3Cpath d='M16 8q4 4 0 8M19 5q7 7 0 14' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  & .word-actions button:is([data-speak],[aria-pressed=true]) {
+    background:var(--filled); color:var(--on-filled);
+    border-color:transparent;
+  }
+  & .word-actions .favorite[aria-pressed=true] {
+    background:var(--soft); color:var(--accent); border-color:var(--accent);
+    box-shadow:inset 0 2px 5px var(--shade);
+  }
+  @media(hover:hover) {
+    & :is(.word-actions button,.word-example button):hover { transform:translateY(-2px); filter:brightness(1.04) }
+  }
+  & :is(.word-actions button,.word-example button):active {
+    transform:translateY(var(--lift)); box-shadow:inset 0 2px 5px #0003; filter:none;
+  }
+  & .word-examples { border-top:0; margin-top:16px }
+  & .word-examples-content { margin-top:12px }
+}
+:root[data-theme=sakura] .word-card {
+  border-radius:32px; box-shadow:0 12px 24px #9f315218,inset 0 2px white;
+  background:radial-gradient(ellipse at right top,#ffe0eb,transparent 49%),var(--panel);
+  --filled:linear-gradient(#ae315f,#982349); --active-edge:#751937;
+  & .word-actions [data-speak] { --key-shadow:0 var(--lift) var(--active-edge),0 8px 16px var(--shade),inset 0 1px #ffffff55 }
+  & .tag { border-radius:30px; background:#fae1eb }
+  & .word-examples>summary { border-radius:20px }
+}
+:root[data-theme=sea] .word-card {
+  --key-radius:18px; --lift:5px; --active-edge:#06485e;
+  --filled:linear-gradient(#006f86,#035c79);
+  border-radius:26px; box-shadow:0 6px #c0e1ea,0 12px 22px #08587519;
+  & .word-actions [data-speak] { --key-shadow:0 var(--lift) var(--active-edge),0 8px 16px var(--shade),inset 0 1px #ffffff55 }
+  & .tag { color:var(--panel); background:var(--accent) }
+  & h2 { letter-spacing:.05em }
+}
+:root[data-theme=citrus] .word-card {
+  --lift:4px; --key-radius:14px; --edge:#455815;
+  --filled:#ffdb5e; --on-filled:#354512; --face:var(--panel);
+  --key-shadow:3px 4px var(--edge);
+  border:2px solid #455815; box-shadow:5px 6px #455815; border-radius:22px 8px;
+  & .word-actions button:is([data-speak],.favorite) { border:2px solid var(--edge) }
+  & .tag { background:#ffdb5e; color:var(--ink); border:1px solid var(--ink) }
+  & .word-examples>summary { border:1px solid var(--accent) }
+}
+:root[data-theme=indigo] .word-card {
+  --key-radius:12px; --lift:2px; --face:linear-gradient(#2c446a,#1a2c49);
+  --filled:linear-gradient(135deg,#a7e4ff,#8caaff);
+  --key-shadow:inset 0 1px #ffffff45,0 3px 0 #050d20,0 6px 18px #080f26;
+  background:linear-gradient(145deg,#21365b,#121e36 72%);
+  border-top:2px solid #779edf; box-shadow:0 12px 28px #02071861;
+  & .word-actions [data-speak] { --key-shadow:0 2px #486ea5,0 4px 16px #6bb7ff38 }
+}
+:root[data-theme=plum] .word-card {
+  --key-radius:28px; --lift:2px; --face:linear-gradient(145deg,#523b71,#35264d);
+  --key-shadow:inset 0 1px #ffffff38,0 5px 13px #130c25a6;
+  --filled:linear-gradient(120deg,#f6c2ed,#bda8ff);
+  border-radius:28px; background:linear-gradient(145deg,#423057,#251c3a);
+  & .word-actions [data-speak] { --key-shadow:0 0 18px #dfacff4a }
+  & .tag { background:#efc8ff; color:#2b1742; border-radius:22px }
+}
+:root[data-theme=coffee] .word-card {
+  --key-radius:10px; --lift:5px; --face:linear-gradient(#534039,#392721);
+  --filled:linear-gradient(#ffdbad,#d69962);
+  --key-shadow:0 5px #170f0b,0 9px 14px #110c0999,inset 0 1px #ffffff40;
+  border:1px solid #93674d; outline:1px dashed #865f49; outline-offset:-7px;
+  box-shadow:0 8px 17px #0b050550;
+}
+:root[data-theme=paper] .word-card {
+  --key-radius:3px; --lift:2px; --face:var(--panel); --key-shadow:2px 2px var(--line);
+  border:0; border-left:5px solid var(--accent); border-radius:0;
+  background:repeating-linear-gradient(transparent 0 31px,#92673a10 31px 32px),var(--panel);
+  & .tag { border:1px solid var(--accent); background:var(--panel); border-radius:2px }
+  & .word-examples>summary { border-radius:0; border-block:1px solid var(--line) }
+}
+:root[data-theme=ink] .word-card {
+  --key-radius:2px; --lift:1px; --face:black; --key-shadow:none; --edge:white;
+  border:2px solid white; box-shadow:none;
+  & .word-actions button { border-width:2px; min-height:50px; font-size:16px }
+  & .word-actions .favorite[aria-pressed=true] { border:3px double var(--accent); box-shadow:none }
+  & .word-examples>summary { border:1px solid white; border-radius:0 }
+}
+@media(prefers-reduced-motion:reduce) {
+  .word-card :is(.word-actions button,.word-example button):is(:hover,:active) { transform:none!important }
+}

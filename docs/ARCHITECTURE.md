@@ -54,7 +54,7 @@ HTML 先載入 `public/assets/data/`，再載入 `public/assets/js/learning.js`�
 
 ## 從哪裡修改
 
-生活單字頁 `daily.html` 與分級詞表分開維護。原稿 `data/vocabulary/daily.txt` 以 # 開頭標註主題，每行一詞，格式為「詞形/讀音=繁中釋義」，純假名詞可省略讀音，假名別稱用 `|` 接在等號之前。執行 `npm run build:pages` 時，`build-daily.cjs` 先從五級詞庫讀取詞形、讀音和異寫，統一寬度、大小寫及假名，檢查重複與總數，產生 `daily-data.js`。收藏 ID 由日文詞形編碼，不依排列順序。生活詞彙為情境選詞，未依語料頻率排名。雙語例句原稿在 `data/vocabulary/examples/daily.tsv`，建置時同步核對詞形並產生 `daily-examples.js`。
+生活單字頁 `daily.html` 與分級詞表分開維護。原稿 `data/vocabulary/daily.txt` 以 # 開頭標註主題，每行一詞，格式為「詞形/讀音=繁中釋義」，純假名詞可省略讀音，假名別稱用 `|` 接在等號之前。執行 `npm run build:pages` 時，`build-daily.cjs` 先從五級詞庫讀取詞形、讀音和異寫，統一寬度、大小寫及假名，檢查重複與總數，產生 `daily-data.js`。收藏 ID 由日文詞形編碼，不依排列順序。前 2,000 筆依情境選詞，最後 1,000 筆屬「高頻口語」，按 CEJC 雜談次數排序，日劇排名用於同次數排序。資料見 data/vocabulary/daily-spoken.tsv。雙語例句原稿在 `data/vocabulary/examples/daily.tsv`，建置時同步核對詞形並產生 `daily-examples.js`。
 
 生活單字及例句由 VOICEVOX 四国めたん朗讀。更新原稿後先執行 `npm run build:pages`，再設定下方的 VOICEVOX 環境並執行 `node scripts/audio/generate-daily.cjs`。生成器核對讀音後，將每 16 詞及例句的 MP3 封裝為一組，存入 `public/audio/daily/`，由 `daily-audio.js` 記錄組別、位置和版本。網頁在播放時才載入該組，直接開啟本機 HTML 也可播放。
 
@@ -62,7 +62,7 @@ HTML 先載入 `public/assets/data/`，再載入 `public/assets/js/learning.js`�
 
 ### 舊字搜尋與同音異字卡
 
-- 保留 7,904 筆原始分級詞條。data/vocabulary/spelling-cards.txt 逐組列出 100 組、212 張辨析卡，淨增 112 張。N5～N1 共 8,016 張，加上生活單字共 10,016 張。拆卡沿用原詞的參考等級，原卡保留收藏 ID。純字體差異、同義異寫及讀音變體可共用一張卡。
+- 保留 7,904 筆原始分級詞條。data/vocabulary/spelling-cards.txt 逐組列出 100 組、212 張辨析卡，淨增 112 張。N5～N1 共 8,016 張，加上生活單字共 11,016 張。拆卡沿用原詞的參考等級，原卡保留收藏 ID。純字體差異、同義異寫及讀音變體可共用一張卡。
 - 每行以 | 分隔等級加原詞（可加 @讀音）、卡面、釋義、用法與日中例句。★ 代入目標詞，動詞按原形、て形、ない形、常用過去式排列。每組首列沿用原 ID，請勿任意調換。
 - node scripts/audio/generate-spelling.cjs 使用既有 VOICEVOX 環境產生 audio/spelling 與 data/speech/spelling-audio.json。node scripts/build/build-spelling.cjs 輸出 spelling-review.json 和 spelling-data.js。spelling.js 在詞庫和音檔索引載入後、learning.js 前套用。獨立動詞變化 CSV 和聽力題庫另行維護。
 - 搜尋雙向正規化使用 data/vocabulary/kyujitai.json（kyujitai.js 1.3.0，MIT，授權見 public/assets/js/vendor/kyujitai.LICENSE，另補辨、辯、瓣、髙、﨑），並納入 JMdict 同讀音舊寫。node tests/test-spelling.cjs 核對字典、原 ID、例句和錄音。設定 PLAYWRIGHT_PATH 後執行 node tests/test-search.cjs 可測試 Chrome 搜尋、分別收藏和解碼。
@@ -138,7 +138,7 @@ npm run build:pages
 
 ## 聊天選詞與閱讀外觀
 
-- [聊天詞彙缺口](CHAT-GAPS.md) 是選詞提案。執行 `node scripts/review/chat-gaps.cjs` 可比對目前搜尋頁合併後的詞庫。另可帶參數，例如 `node scripts/review/chat-gaps.cjs 手土産/てみやげ 初詣/はつもうで`。
+- [聊天詞彙缺口](CHAT-GAPS.md) 是選詞提案。執行 `node scripts/review/chat-gaps.cjs` 可重現擴充前的 10,016 張基準。帶參數時比對目前完整詞庫。另可帶參數，例如 `node scripts/review/chat-gaps.cjs 手土産/てみやげ 初詣/はつもうで`。
 - `scripts/build/build-shell.cjs` 讓每頁在樣式表之前載入 `public/assets/js/themes.js`。它只接受清單內的十個主題，未選擇時維持原版淺色。舊有 `theme` 的 light、dark 仍有效。教材放大另存為 `jp-large-reading`，均使用 localStorage，與收藏、測驗及匯出檔分開。
 - `shared-shell.js` 掛載原生 dialog、單選預覽與快速深淺開關。勾選即保存，Esc 關閉。主題樣式在 `public/assets/css/themes.css`，新主題共用首頁插圖、窄螢幕等級捷徑與單字卡樣式。原版顏色仍由 interface.css 提供。設定 PLAYWRIGHT_PATH 後可跑 `node tests/test-themes.cjs` 或 `npm run test:browser`。
 - 設計參考 GitHub 查閱時的 [daisyUI](https://github.com/saadeghi/daisyui)（約 4.33 萬星）的 [data-theme 切換方式](https://daisyui.com/docs/themes/)、[next-themes](https://github.com/pacocoursey/next-themes)（約 6,400 星）的首屏主題還原，以及 [shadcn/ui](https://github.com/shadcn-ui/ui)（約 13.2 萬星）的無障礙元件設計。用原生 HTML、CSS、JS 實作，沒有增加框架或外部資源請求。

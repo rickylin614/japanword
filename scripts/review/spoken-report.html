@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日常口語缺口分析｜日語練習室</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5f3;color:#163b33;font:16px/1.7 system-ui,sans-serif;margin:0}main{max-width:1160px;margin:auto;padding:28px 16px}h1{font-size:clamp(24px,4vw,36px);margin:0}h2{font-size:21px}a{color:#086855}small{color:#47665e}section,details{background:white;border:1px solid #dae4de;border-radius:18px;padding:18px;margin:16px 0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}select,input,button{font:inherit;border:1px solid #acc3b7;border-radius:10px;padding:8px;background:white;color:inherit;max-width:100%}button,summary,select{cursor:pointer}button:disabled{opacity:.4}button:not(:disabled){background:#115e4d;color:white}input{min-width:0;flex:auto}.scroll{overflow:auto;margin:14px 0}table{font-size:15px;border-collapse:collapse;white-space:nowrap;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:9px;border-bottom:1px solid #e0ebe6}th{background:#e5efe9}td:first-child{font-weight:700}td:nth-child(2){font-weight:650}td:nth-child(5){color:#116347;font-weight:700}tr:hover{background:#f3f8f4}summary{font-weight:bold}#count{margin-right:auto}strong{color:#9a421b}p{margin:10px 0}
+#jump{display:flex;align-items:center;gap:4px;justify-content:center;flex-wrap:wrap}
+#jump input{width:56px;text-align:center;flex:none;appearance:textfield}
+#jump input::-webkit-inner-spin-button{appearance:none}
+#jump button{padding-inline:6px;font-size:14px}
+#jump #last{background:none;color:#115e4d;text-decoration:underline;border:0}
+@media(max-width:620px){#count{width:100%}#jump{width:100%}#jump input{width:44px;padding-inline:2px}#jump button{padding-inline:3px}}
+</style>
+<main><small>JAPANWORD　/　10,016 張單字卡</small>
+<h1>日常口語缺口分析</h1>
+<p>按 CEJC 雜談次數由多至少，同次數優先顯示日劇排名較前的詞。日劇數字越小越常見。「—」代表未對上，0 表示其他會話有出現，雜談未出現。</p>
+<section><div class="row">
+<select id="scope" aria-label="範圍"><option value="chat">兩邊都有・雜談出現</option><option value="priority">優先複查</option><option value="both">兩邊都有・全會話</option><option value="one">只對上 CEJC</option><option value="all">完整會話候選</option></select>
+<select id="type" aria-label="詞性"><option value="">全部詞性</option></select>
+<select id="sort" aria-label="排序"><option value="3">雜談次數 ↓</option><option value="4">全部會話 ↓</option><option value="5">日劇排名 ↑</option></select>
+<input id="q" type="search" placeholder="搜尋日文、讀音、提示" aria-label="搜尋"></div>
+<div class="scroll"><table><thead><tr><th>順序<th>詞形<th>讀音<th>詞性<th>雜談<th>全會話<th>日劇排名<th>日劇詞形<th>複查提示<th>JMdict</tr></thead><tbody id="list"></tbody></table></div>
+<div class="row"><span id="count" role="status"></span><form id="jump"><button type="button" id="prev">上一頁</button>
+<input id="number" type="number" aria-label="頁碼" min="1" inputmode="numeric" enterkeyhint="go" required> /
+<button type="button" id="last" title="跳到最後一頁" aria-label="跳到最後一頁"></button>
+<button id="go" type="submit">跳頁</button><button type="button" id="next">下一頁</button></form></div></section>
+<details><summary>上次提案的 36 詞</summary><p>寄り道する 對照 寄り道，ご祝儀 和 お墓参り 另查去掉敬語前綴後的詞。次數只屬於比對詞，不推算整句或長詞頻率。</p><div class="scroll"><table><thead><tr><th>原詞<th>讀音<th>比對詞<th>雜談<th>全會話<th>日劇排名</tr></thead><tbody id="old"></tbody></table></div></details>
+<details open><summary>如何看這份資料</summary>
+<p><strong>候選數不等於必須新增的卡數。</strong> CEJC 用短單位切分，知れる 可能在「かもしれない」中出現。時（とき）和已收的 時（じ）要分讀音看。えっ 已在相づち專區。風呂 和 お風呂 可合併學習。</p>
+<p>建議先補 いろんな、野球、豆腐、ラーメン、回す、部活、間違う、酔っ払う。習俗詞雖少，仍有情境價值，如墓参り、香典、節分。優先複查篩選雜談至少 10 次、日劇前 10,000 名，排除感動詞及已標疑義的項目。</p>
+<p>用 8,016 張分級卡和 2,000 張生活卡的詞形、讀音、異寫、舊字形和詞典 ID 比對。CEJC 保留普通名詞、動詞、形容詞、形狀詞、副詞、代名詞、連體詞、感動詞及接續詞等，排除專名、助詞、數詞和接辭等。依詞形及讀音查 JMdict，純假名可回查讀音。只將唯一 ID 且詞性大類相容者列在本表。同一 ID 合併 CEJC 次數，日劇採匹配詞形中最前的名次。不同詞典義項、敬語和切詞差異仍需判讀。純假名歧義可能使日劇順位偏低，如 すぐ 第 251 名有多義，直ぐ 的精確寫法排名另計。</p>
+<p>另附 CSV，both 為兩語料皆匹配，cejc 為只對上會話，drama 為僅日劇匹配（含句型、低頻詞及專門用語），review 為歧義、詞性衝突或未匹配，covered 為已有對應。後三組不列入上方頻率表。不同組的單位不可直接相加當缺詞總數。</p>
+<p>來源為 <a href="https://www2.ninjal.ac.jp/conversation/cejc/cejc-wc.html">國立國語研究所『日本語日常会話コーパス』短単位語彙表・語数表 ver.2022.09</a>。小磯花絵ほか（2022）「『日本語日常会話コーパス』の設計と特徴」言語処理学会第28回年次大会発表論文集，2008–2012。<a href="https://jiten.moe/frequency-dictionaries">Jiten Drama</a> 真人劇字幕詞形排名，<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">EDRDG JMdict</a>（scriptin 3.6.2+20260928191014）。合併、篩選及排序為本次分析，Jiten 與 JMdict 衍生資料依 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>。</p></details></main>
+<script>
+const [rows,old]=/*ROWS*/;
+const el=id=>document.getElementById(id);
+function add(id,values){
+  const tr=el(id).insertRow();
+  for(const value of values)tr.insertCell().textContent=value===''?'—':value;
+}
+for(const r of old)add('old',r.slice(0,6));
+for(const p of new Set(rows.flatMap(x=>x[2].split('/'))))el('type').add(new Option(p,p));
+const norm=s=>s.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+let page=0;
+function render(){
+  const scope=el('scope').value, col=Number(el('sort').value),q=norm(el('q').value.trim());
+  const a=rows.filter(x=>({chat:x[3]&&x[5],both:x[5],priority:x[9],one:!x[5],all:true})[scope]&&(!el('type').value||x[2].split('/').includes(el('type').value))&&(!q||norm([x[0],x[1],x[7],x[8]].join(' ')).includes(q)));
+  a.sort((x,y)=>col===5?(x[5]||Infinity)-(y[5]||Infinity):y[col]-x[col]);
+  el('list').replaceChildren();
+  a.slice(page*25,page*25+25).forEach((r,i)=>add('list',[page*25+i+1,...r.slice(0,5),r[5]||'',r[8],r[7],r[6]]));
+  el('count').textContent=a.length+' 筆　'+(a.length?page+1:0)+' / '+Math.ceil(a.length/25)+' 頁';
+  const pages=Math.ceil(a.length/25);
+  el('number').max=pages;
+  el('number').value=pages?page+1:'';
+  el('last').textContent=pages;
+  el('number').disabled=el('go').disabled=pages<2;
+  el('last').disabled=page+1>=pages;
+  el('prev').disabled=!page;el('next').disabled=(page+1)*25>=a.length;
+}
+el('number').onfocus=()=>el('number').select();
+el('jump').onsubmit=e=>{e.preventDefault();page=el('number').valueAsNumber-1;render();el('scope').scrollIntoView()};
+el('last').onclick=()=>{page=Number(el('number').max)-1;render();el('scope').scrollIntoView()};
+for(const node of document.querySelectorAll('select,#q'))node.oninput=()=>{page=0;render()};
+for(const id of ['prev','next'])el(id).onclick=()=>{page+=id==='prev'?-1:1;render();el('scope').scrollIntoView()};
+render();
+</script></html>

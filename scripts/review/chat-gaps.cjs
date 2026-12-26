@@ -10,7 +10,7 @@ for (const file of ['vocabulary','n5','n4','n3','n2','n1','daily','spelling'].ma
 const key = x => window.JP_NORMALIZE_SPELLING(x).toLowerCase().replace(/[ァ-ヶ]/g,c => String.fromCharCode(c.charCodeAt(0)-96));
 const index = new Map();
 for (const [level, bank] of Object.entries(window.JP_VOCABULARY)) {
-  const rows = Object.values(bank).flat();
+  const rows = Object.values(bank).flat().filter(w=>process.argv.length>2 || w.topic!=='高頻口語');
   console.log(level, rows.length);
   for (const w of rows) {
     for (const form of [w,...w.aliases,...(w.oldSpellings || [])]) {
