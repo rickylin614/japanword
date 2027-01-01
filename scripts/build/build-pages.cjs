@@ -9,7 +9,7 @@ function page(file, title, data) {
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="N1、N2、N3、N4、N5 日語詞彙與文法練習，附繁體中文解析與錯題複習。"><title>${title}｜日語練習室</title><link rel="stylesheet" href="learning.css"><script defer src="grammar-data.js"></script><script defer src="vocabulary-data.js"></script><script defer src="n1-data.js"></script><script defer src="n2-data.js"></script><script defer src="n3-data.js"></script><script defer src="n4-data.js"></script><script defer src="n5-data.js"></script><script defer src="learning.js"></script></head><body ${data}><main><h1>${title}</h1><p>載入練習內容中…</p><noscript>請啟用 JavaScript 使用互動練習。</noscript></main></body></html>\n`);
   const vocabularyLevel = data.includes('data-page="vocabulary"') && data.match(/data-level="(n[12345])"/)?.[1];
   const favoritePage=data.includes('data-page="favorites"');
-  const allVocabularyPage=favoritePage||data.includes('data-page="search"');
+  const allVocabularyPage=favoritePage||data.includes('data-page="search"')||data.includes('data-page="sleep"');
   const dailyPage = allVocabularyPage || data.includes('data-level="daily"');
   if (dailyPage || data.includes('data-page="home"')) {
     const target = resolveFile(file);
@@ -49,6 +49,11 @@ page('index.html','學習總覽','data-page="home"');
 page('layout.html','學習總覽','data-page="home"');
 page('favorites.html','已收藏單字','data-page="favorites"');
 page('daily.html','生活單字','data-page="vocabulary" data-level="daily" data-category="daily"');
+page('sleep.html','睡眠聽力','data-page="sleep"');
+const sleep=resolveFile('sleep.html');
+fs.writeFileSync(sleep,fs.readFileSync(sleep,'utf8')
+  .replace('<script defer src="learning.js">','<script defer src="assets/data/mandarin.js"></script><script defer src="assets/js/sleep.js"></script><script defer src="learning.js">')
+  .replace('</head>','<link rel="stylesheet" href="assets/css/sleep.css"></head>'));
 page('search.html','全詞彙搜尋','data-page="search"');
 page('grammar.html','文法練習題庫','data-page="grammar"');
 for (const level of ['n3','n4']) for(const [category,label] of Object.entries({nouns:'名詞',verbs:'動詞',i_adjectives:'い形容詞',na_adjectives:'な形容詞',adjectives:'形容詞（合併瀏覽）',others:'其餘詞性'})) page(`${level}-${category}.html`,`${level.toUpperCase()} ${label}`,`data-page="vocabulary" data-level="${level}" data-category="${category}"`);

@@ -142,3 +142,21 @@ npm run build:pages
 - `scripts/build/build-shell.cjs` 讓每頁在樣式表之前載入 `public/assets/js/themes.js`。它只接受清單內的十個主題，未選擇時維持原版淺色。舊有 `theme` 的 light、dark 仍有效。教材放大另存為 `jp-large-reading`，均使用 localStorage，與收藏、測驗及匯出檔分開。
 - `shared-shell.js` 掛載原生 dialog、單選預覽與快速深淺開關。勾選即保存，Esc 關閉。主題樣式在 `public/assets/css/themes.css`，新主題共用首頁插圖、窄螢幕等級捷徑與單字卡樣式。原版顏色仍由 interface.css 提供。設定 PLAYWRIGHT_PATH 後可跑 `node tests/test-themes.cjs` 或 `npm run test:browser`。
 - 設計參考 GitHub 查閱時的 [daisyUI](https://github.com/saadeghi/daisyui)（約 4.33 萬星）的 [data-theme 切換方式](https://daisyui.com/docs/themes/)、[next-themes](https://github.com/pacocoursey/next-themes)（約 6,400 星）的首屏主題還原，以及 [shadcn/ui](https://github.com/shadcn-ui/ui)（約 13.2 萬星）的無障礙元件設計。用原生 HTML、CSS、JS 實作，沒有增加框架或外部資源請求。
+
+## 睡眠聽力
+
+- 首頁及學習選單連到 `public/sleep.html`，由 `scripts/build/build-pages.cjs` 生成。頁面載入與搜尋相同的拆卡、例句、日語音檔，再由 `learning.js` 把共用卡片與收藏交給 `assets/js/sleep.js`。配色與版面在 `assets/css/sleep.css`。
+- 一次播放使用按下開始時的篩選結果，收藏變更會反映在下一輪。保留目前卡與前 20 張。預設中文一次、日文兩次，中文 1 倍、日文 0.9 倍，各語言播放後停 1 和 1.5 秒，題與題之間改用 3 秒。預設不播例句，可以加第一句或全部。播放偏好保存在 `jp-sleep-settings-v1`，不改收藏匯出格式。定時器按經過時間計算，包含暫停時間。
+- 中文由 [sherpa-onnx Matcha](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/matcha.html) 與 Vocos 離線製作。模型內 README 標註 [DataBaker 訓練資料](https://en.data-baker.com/datasets/freeDatasets/) 僅供非商業用途。商用前請確認授權或更換模型。原有 Tatoeba 例句署名可在卡片展開。文字維持原繁體，合成前使用 OpenCC、讀音替換及外文近似音，略過含假名的括號註解。普通話模型與台灣國語讀音可能不同。
+- 在專案外建一個資料夾設定為環境變數 `ZH`。從 [模型壓縮檔](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/matcha-icefall-zh-baker.tar.bz2) 解出 `matcha-icefall-zh-baker/`，同一層放 [vocos.onnx](https://github.com/k2-fsa/sherpa-onnx/releases/download/vocoder-models/vocos-22khz-univ.onnx)。Python 3.12 環境安裝 `sherpa-onnx==2.0.4 numpy opencc-python-reimplemented lameenc soundfile`。合成預設使用 CPU，環境變數 `ZH_WORKERS` 控制工作程序數。變更模型或編碼設定時請指定新的快取目錄。
+- 修改詞義或翻譯後，先重建日文教材，再從專案根目錄依序執行下列命令。第一步套用 spelling.js 的拆卡規則，第二步依朗讀文字去重，第三步打包每組最多 32 段 MP3，最後驗證音檔內容、位置與解碼。頁面依索引切出單段播放，最多保留四包中文語音。原始模型與快取不用提交。
+
+```sh
+node scripts/audio/mandarin.cjs
+python scripts/audio/mandarin.py
+node scripts/audio/mandarin.cjs --pack
+python scripts/audio/check-mandarin.py
+node tests/test-sleep.cjs
+```
+
+設定 PLAYWRIGHT_PATH 後最後一項另測瀏覽器。手機鎖屏與背景播放受瀏覽器省電政策影響。
