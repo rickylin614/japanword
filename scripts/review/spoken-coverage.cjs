@@ -9,7 +9,7 @@ for(const f of ['vocabulary','n5','n4','n3','n2','n1','daily','conversation','sp
 const norm=x=>window.JP_NORMALIZE_SPELLING(x).toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
 const pair=(w,k)=>norm(w)+'|'+norm(k);
 // Reproduce the pre-expansion baseline even after the selected words are published.
-const cards=Object.values(window.JP_VOCABULARY).flatMap(b=>Object.values(b).flat()).filter(w=>w.topic!=='高頻口語');
+const cards=Object.values(window.JP_VOCABULARY).flatMap(b=>Object.values(b).flat()).filter(w=>!w.collection);
 assert.equal(new Set(cards.map(w=>w.id)).size,10016);
 const forms=new Set(), readings=new Set(), written=new Set(),coveredIds=new Set();
 for(const w of cards){

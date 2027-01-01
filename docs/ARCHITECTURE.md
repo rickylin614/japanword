@@ -54,7 +54,7 @@ HTML 先載入 `public/assets/data/`，再載入 `public/assets/js/learning.js`�
 
 ## 從哪裡修改
 
-生活單字頁 `daily.html` 與分級詞表分開維護。原稿 `data/vocabulary/daily.txt` 以 # 開頭標註主題，每行一詞，格式為「詞形/讀音=繁中釋義」，純假名詞可省略讀音，假名別稱用 `|` 接在等號之前。執行 `npm run build:pages` 時，`build-daily.cjs` 先從五級詞庫讀取詞形、讀音和異寫，統一寬度、大小寫及假名，檢查重複與總數，產生 `daily-data.js`。收藏 ID 由日文詞形編碼，不依排列順序。前 2,000 筆依情境選詞，最後 1,000 筆屬「高頻口語」，按 CEJC 雜談次數排序，日劇排名用於同次數排序。資料見 data/vocabulary/daily-spoken.tsv。雙語例句原稿在 `data/vocabulary/examples/daily.tsv`，建置時同步核對詞形並產生 `daily-examples.js`。
+生活單字頁 `daily.html` 與分級詞表分開維護。原稿 `data/vocabulary/daily.txt` 以 # 開頭標註主題，每行一詞，格式為「詞形/讀音=繁中釋義」，純假名詞可省略讀音，假名別稱用 `|` 接在等號之前。執行 `npm run build:pages` 時，`build-daily.cjs` 先從五級詞庫讀取詞形、讀音和異寫，統一寬度、大小寫及假名，檢查重複與總數，僅放行清單中確認過的同音異義詞，產生 `daily-data.js`。收藏 ID 由日文詞形編碼，不依排列順序。前 2,000 筆依情境選詞，第 2,001 到 3,000 筆屬「高頻口語」，按 CEJC 雜談次數排序，日劇排名用於同次數排序。頻率與各詞主題見 data/vocabulary/daily-spoken.tsv。第 3,001 到 4,000 筆為「主題增補」，依生活情境選詞。第 4,001 到 4,320 筆為「同音異義」，依 data/vocabulary/daily-homophones.tsv 的詞形、讀音、JMdict ID 與主題建置。三個詞集用 collection 保留批次，topic 用於 47 個主題的篩選與搜尋。更新這三批語音可用 node scripts/audio/generate-daily.cjs --spoken，保留前 2,000 筆的封裝。雙語例句原稿在 `data/vocabulary/examples/daily.tsv`，建置時同步核對詞形並產生 `daily-examples.js`。
 
 生活單字及例句由 VOICEVOX 四国めたん朗讀。更新原稿後先執行 `npm run build:pages`，再設定下方的 VOICEVOX 環境並執行 `node scripts/audio/generate-daily.cjs`。生成器核對讀音後，將每 16 詞及例句的 MP3 封裝為一組，存入 `public/audio/daily/`，由 `daily-audio.js` 記錄組別、位置和版本。網頁在播放時才載入該組，直接開啟本機 HTML 也可播放。
 
@@ -62,7 +62,7 @@ HTML 先載入 `public/assets/data/`，再載入 `public/assets/js/learning.js`�
 
 ### 舊字搜尋與同音異字卡
 
-- 保留 7,904 筆原始分級詞條。data/vocabulary/spelling-cards.txt 逐組列出 100 組、212 張辨析卡，淨增 112 張。N5～N1 共 8,016 張，加上生活單字共 11,016 張。拆卡沿用原詞的參考等級，原卡保留收藏 ID。純字體差異、同義異寫及讀音變體可共用一張卡。
+- 保留 7,904 筆原始分級詞條。data/vocabulary/spelling-cards.txt 逐組列出 100 組、212 張辨析卡，淨增 112 張。N5～N1 共 8,016 張，加上生活單字共 12,336 張。拆卡沿用原詞的參考等級，原卡保留收藏 ID。純字體差異、同義異寫及讀音變體可共用一張卡。
 - 每行以 | 分隔等級加原詞（可加 @讀音）、卡面、釋義、用法與日中例句。★ 代入目標詞，動詞按原形、て形、ない形、常用過去式排列。每組首列沿用原 ID，請勿任意調換。
 - node scripts/audio/generate-spelling.cjs 使用既有 VOICEVOX 環境產生 audio/spelling 與 data/speech/spelling-audio.json。node scripts/build/build-spelling.cjs 輸出 spelling-review.json 和 spelling-data.js。spelling.js 在詞庫和音檔索引載入後、learning.js 前套用。獨立動詞變化 CSV 和聽力題庫另行維護。
 - 搜尋雙向正規化使用 data/vocabulary/kyujitai.json（kyujitai.js 1.3.0，MIT，授權見 public/assets/js/vendor/kyujitai.LICENSE，另補辨、辯、瓣、髙、﨑），並納入 JMdict 同讀音舊寫。node tests/test-spelling.cjs 核對字典、原 ID、例句和錄音。設定 PLAYWRIGHT_PATH 後執行 node tests/test-search.cjs 可測試 Chrome 搜尋、分別收藏和解碼。
