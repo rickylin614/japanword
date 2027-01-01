@@ -135,7 +135,7 @@
   }
   function home() {
     const total = stats(allGrammar);
-    $('main').innerHTML = `<section class="hero"><div><p class="eyebrow">YOUR DAILY JAPANESE PRACTICE</p><h1>一步一步，把日文練熟。</h1><p class="subtitle">從詞彙到句型，依照自己的步調練習。選擇等級開始，或回到錯題，把不熟悉的地方再練一次。</p><p><a href="daily.html">生活單字 · 3,000 詞</a>　新增高頻口語、網路用語與生活情境</p><div class="stats"><div class="stat"><strong>${allGrammar.length}</strong><span>文法情境題</span></div><div class="stat"><strong>${Object.values(window.JP_VOCABULARY).flatMap(categories=>Object.values(categories)).reduce((total,bank)=>total+bank.length,0)}</strong><span>詞彙條目</span></div><div class="stat"><strong>${total.done}</strong><span>已練文法題</span></div><div class="stat"><strong>${total.wrong}</strong><span>待複習錯題</span></div></div></div><div class="hero-mark" lang="ja" aria-hidden="true">学</div></section><div class="section-head"><h2>選擇學習等級</h2><span class="muted">基礎 → 進階</span></div><div class="grid">${['n5','n4','n3','n2','n1'].map(l=>`<section class="card"><span class="tag">${l==='n5'?'建立基礎':l==='n4'?'累積實力':l==='n3'?'活用表達':'精進表達'}</span><h2>${l.toUpperCase()}</h2><p class="muted">${l==='n5'?'掌握基礎詞彙、助詞與日常句型':l==='n4'?'累積常用詞彙、動詞變化與複句':l==='n3'?'活用詞彙辨析、推論與進階句型':'精進詞彙運用、論述與書面表達'}</p><div class="links">${`<a class="button" href="listening.html?level=${l}">聽力測驗 · 1,000 題</a><a class="button primary" href="grammar.html?level=${l}">文法練習 · ${window.JP_GRAMMAR[l].length} 題</a><a class="button" href="grammar-overview.html?level=${l}">文法彙整 · 句型與例句</a>${['n3','n4','n5'].includes(l)?`<a class="button" href="${l}.html">動詞變化與情境測驗</a>`:`<a class="button" href="${l}-verbs.html">動詞讀音與詞義測驗</a>`}`}${categoriesFor(l).map(c=>{const t=labels[c];return `<a class="button" href="${l}-${c}.html">${t} · ${window.JP_VOCABULARY[l][c].length} 詞</a>`;}).join('')}</div></section>`).join('')}</div><section class="panel" style="margin-top:24px"><h2>共用學習資源</h2><p>查看 N1～N5 詞彙的來源、JMdict 核對紀錄及各級實際收錄數量。</p><a class="button" href="sources.html">查看來源與實際詞量</a><h2>練習方式</h2><p>詞彙頁可搜尋、收藏、練讀音或中文。文法以 10 題、20 題或全題練習；答題後顯示解析，錯題可另外重練。</p><p class="muted">完成狀態、收藏與未完成的文法練習保存在此瀏覽器；切換頁面後仍可繼續。文法統計以每題最近一次作答為準。</p></section>`;
+    $('main').innerHTML = `<section class="hero"><div><p class="eyebrow">YOUR DAILY JAPANESE PRACTICE</p><h1>一步一步，把日文練熟。</h1><p class="subtitle">從詞彙到句型，依照自己的步調練習。選擇等級開始，或回到錯題，把不熟悉的地方再練一次。</p><div class="daily-invite"><a class="button primary" href="daily.html">生活單字 · 3,000 詞</a><span>新增 1,000 個高頻口語詞</span></div><div class="stats"><div class="stat"><strong>${allGrammar.length}</strong><span>文法情境題</span></div><div class="stat"><strong>${Object.values(window.JP_VOCABULARY).flatMap(categories=>Object.values(categories)).reduce((total,bank)=>total+bank.length,0)}</strong><span>詞彙條目</span></div><div class="stat"><strong>${total.done}</strong><span>已練文法題</span></div><div class="stat"><strong>${total.wrong}</strong><span>待複習錯題</span></div></div></div><div class="hero-mark" lang="ja" aria-hidden="true">学</div></section><div class="section-head"><h2>選擇學習等級</h2><span class="muted">基礎 → 進階</span></div><div class="grid">${['n5','n4','n3','n2','n1'].map(l=>`<section class="card"><span class="tag">${l==='n5'?'建立基礎':l==='n4'?'累積實力':l==='n3'?'活用表達':l==='n2'?'精進表達':'掌握語感'}</span><h2>${l.toUpperCase()}</h2><p class="muted">${l==='n5'?'掌握基礎詞彙、助詞與日常句型':l==='n4'?'累積常用詞彙、動詞變化與複句':l==='n3'?'活用詞彙辨析、推論與進階句型':l==='n2'?'精進詞彙運用、論述與書面表達':'辨析細微語意、語氣與慣用表達'}</p><div class="links">${`<a class="button" href="listening.html?level=${l}">聽力測驗 · 1,000 題</a><a class="button primary" href="grammar.html?level=${l}">文法練習 · ${window.JP_GRAMMAR[l].length} 題</a><a class="button" href="grammar-overview.html?level=${l}">文法彙整 · 句型與例句</a>${['n3','n4','n5'].includes(l)?`<a class="button" href="${l}.html">動詞變化與情境測驗</a>`:`<a class="button" href="${l}-verbs.html">動詞讀音與詞義測驗</a>`}`}${categoriesFor(l).map(c=>{const t=labels[c];return `<a class="button" href="${l}-${c}.html">${t} · ${window.JP_VOCABULARY[l][c].length} 詞</a>`;}).join('')}</div></section>`).join('')}</div><section class="panel" style="margin-top:24px"><h2>共用學習資源</h2><p>查看 N1～N5 詞彙的來源、JMdict 核對紀錄及各級實際收錄數量。</p><a class="button" href="sources.html">查看來源與實際詞量</a><h2>練習方式</h2><p>詞彙頁可搜尋、收藏、練讀音或中文。文法以 10 題、20 題或全題練習；答題後顯示解析，錯題可另外重練。</p><p class="muted">完成狀態、收藏與未完成的文法練習保存在此瀏覽器；切換頁面後仍可繼續。文法統計以每題最近一次作答為準。</p></section>`;
   }
   function conversation() {
     const kind = document.body.dataset.category === 'gitaigo' ? 'gitaigo' : 'aizuchi';
@@ -554,6 +554,24 @@
       shortcuts.append(link);
     }
     grid.before(shortcuts);
+    const icons = {
+      listening: 'M3 15v-3a9 9 0 0 1 18 0v3M3 13h4v8H5a2 2 0 0 1-2-2zm18 0h-4v8h2a2 2 0 0 0 2-2z',
+      grammar: 'M15 5l4 4M4 16 17 3l4 4L8 20l-5 1zM13 21h8',
+      'grammar-overview': 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+      quiz: 'M9 5H4v16h16V5h-5M9 3h6v4H9zM8 14l3 3 5-6',
+      word: 'M5 4h14v17l-7-4-7 4z',
+    };
+    for (const link of grid.querySelectorAll('.button')) {
+      const [label, count] = link.textContent.split(' · ');
+      const page = link.getAttribute('href').split('.')[0];
+      const path = icons[page] || (count ? icons.word : icons.quiz);
+      link.innerHTML = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg><span>${label}</span>`;
+      if (count) {
+        const detail = document.createElement('small');
+        detail.textContent = count;
+        link.append(detail);
+      }
+    }
     const section = document.createElement('section');
     section.className = 'conversation-home';
     section.innerHTML = '<div class="section-head"><h2>日常會話分類</h2><span class="muted">由常用到情境表達</span></div><div class="guide-grid"><article class="panel"><span class="tag">傾聽與接話</span><h2>相づち · 常用回應 100 句</h2><p>うん、そうなんですね、なるほど…<br>附讀音、中文、禮貌程度與完整對話。</p><a class="button primary" href="aizuchi.html">學習相づち · 100 句</a></article><article class="panel"><span class="tag">心情、狀態與動作</span><h2>擬態語 · 常用詞彙與例句 100 組</h2><p>しっかり、わくわく、にこにこ…<br>用中文說明與例句掌握細微語感。</p><a class="button primary" href="gitaigo.html">學習擬態語 · 100 組</a></article></div><p class="muted">按日常常見程度與實用性估排；非語料庫精確頻率排名。每筆可朗讀。</p>';

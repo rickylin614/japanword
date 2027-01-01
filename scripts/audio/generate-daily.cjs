@@ -38,15 +38,33 @@ const katakana=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+
 const explicit=new Set('インドア派 ロングヘア ハムスター ハーブティー 店頭受け取り ヘアスタイル ハードモード コミュ障 ハードディスク ヘアオイル 電動歯ブラシ エンディング 箱推し バーベキュー ハイライト ブラウザー ヘアカラー ヘアピン ショートヘア ハーブ ハザードランプ ハンディクリーナー ヘアスプレー セキュリティー パフェ ハーネス お団子ヘア 特定班 花柄 アウトドア派 スウェット ヘアアイロン 早番 ヘアゴム ハーフパンツ'.split(' '));
 const inContext=new Set('薄味 うな重 インドア派 店頭受け取り コミュ障 電動歯ブラシ 箱推し お団子ヘア ググる コミュ力 アウトドア派 早番 ライブ配信'.split(' '));
 const useHiragana=new Set('最強 魔女 寿司屋 接客 絶妙 流出 気力'.split(' '));
+// Supply readings only in the affected sentence. A katakana headword can
+// cause VOICEVOX to parse the next kanji as part of the same compound.
+const contextReadings=new Map([
+  ['翌日',['帰ったヨクジツ','帰った翌日']],
+  ['まんじゅう',['温泉街であんこ','温泉街で、あんこ']],
+  ['迫力',['生で見る','ナマで見る']],
+  ['おかしな',['音が','オトが']],
+  ['沙汰',['何の','なんの']],
+  ['ほれる',['人が','ひとが']],
+  ['野望',['店を','みせを']],
+  ['見栄え',['盛り付け','もりつけ']],
+  ['シェフ',['何ですか','なんですか']],
+  ['絶妙',['掛け合いは','掛け合いワ']],
+  ['戸惑う',['人も','ひとも']],
+  ['こき使う',['のは','ノワ']],
+]);
 const spokenReading=w=>useHiragana.has(w.word)?w.reading:katakana(w.reading);
 for(const w of words) add(w,'word',w.word,isSpoken(w)?spokenReading(w):explicit.has(w.word)?katakana(w.reading):w.reading);
 if(!process.argv.includes('--words')){
   load('daily-examples.js');
   for(const w of words){
     const ex=window.JP_VOCABULARY_EXAMPLES.daily[w.id];
-    const text=ex.sentence.replace('いつも薄味','いつも、薄味').replace('のでうな重','ので、うな重').replace(ex.surface,isSpoken(w)?spokenReading(w):inContext.has(w.word)?katakana(w.reading):/[一-龥A-Za-z]/.test(ex.surface)?w.reading:ex.surface)
+    let text=ex.sentence.replace('いつも薄味','いつも、薄味').replace('のでうな重','ので、うな重').replace(ex.surface,isSpoken(w)?spokenReading(w):inContext.has(w.word)?katakana(w.reading):/[一-龥A-Za-z]/.test(ex.surface)?w.reading:ex.surface)
       .replace(/(?<![三二])十分(?=ほど|前|です|で着く)/g,'じゅっぷん').replace('三十分','さんじゅっぷん').replace('二十分','にじゅっぷん')
       .replace('大吉','だいきち').replace('一万人','いちまんにん');
+    const context=isSpoken(w)&&contextReadings.get(w.word);
+    if(context) text=text.replace(...context);
     add(w,'sentence',text,text);
   }
 }

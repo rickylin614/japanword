@@ -254,3 +254,55 @@ html:has(.theme-dialog[open]) { overflow:hidden }
 @media(prefers-reduced-motion:reduce) {
   .word-card :is(.word-actions button,.word-example button):is(:hover,:active) { transform:none!important }
 }
+
+/* Home controls share the active palette and a small raised edge. */
+:root[data-theme] body[data-page=home] {
+  --home-radius:clamp(8px,var(--radius,18px),22px);
+  --home-edge:color-mix(in srgb,var(--ink) 14%,var(--panel));
+  & :is(.hero .subtitle,.card>.muted) { text-wrap:balance }
+  & .daily-invite { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:22px 0; font-size:14px }
+  & .grid .card { padding:18px 14px; border-radius:var(--home-radius) }
+  & .card .links { gap:12px; margin-top:auto; padding-top:18px }
+  & :is(.button,.level-shortcuts a,.vocabulary-search-link,.nav-links>a,.nav-links>button,.study-menu>summary) {
+    color:var(--ink); border:1px solid var(--line); border-radius:var(--home-radius);
+    background:linear-gradient(var(--panel),color-mix(in srgb,var(--soft) 55%,var(--panel)));
+    box-shadow:inset 0 1px #ffffff26,0 2px var(--home-edge),0 5px 10px #0000000a;
+    transition:transform .15s,box-shadow .15s,border-color .15s;
+    text-decoration:none;
+  }
+  & .nav-links { gap:8px }
+  & :is(.vocabulary-search-link,.nav-links>a,.nav-links>button,.study-menu>summary) { border-radius:24px }
+  & .card .links .button {
+    display:flex; align-items:center; justify-content:flex-start; gap:6px;
+    padding:9px 10px; min-height:46px; font-size:14px;
+  }
+  & .card .links .button::after { content:none }
+  & .links svg { flex:none; color:var(--accent) }
+  & .links small { margin-left:auto; font-weight:500; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums }
+  & .links .button:nth-child(5) { margin-top:8px }
+  & :is(.button.primary,.nav-links>a[aria-current=page],.study-menu[open]>summary) {
+    color:var(--paper); border-color:transparent;
+    background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 92%,var(--ink)),var(--accent));
+    box-shadow:inset 0 1px #ffffff38,0 3px color-mix(in srgb,var(--accent) 72%,black),0 6px 14px color-mix(in srgb,var(--accent) 17%,transparent);
+    & :is(svg,small) { color:inherit }
+  }
+  & :is(.daily-invite,.panel) .button { padding:11px 18px; gap:14px; border-radius:32px }
+  & :is(.daily-invite,.panel) .button::after { content:"→"; font-size:18px; line-height:1 }
+  & :is(.button,.level-shortcuts a,.vocabulary-search-link,.nav-links>a,.nav-links>button,.study-menu>summary) {
+    &:focus-visible { outline:3px solid var(--accent); outline-offset:4px }
+    @media(hover:hover) {
+      &:hover { border-color:var(--accent); box-shadow:0 3px var(--home-edge),0 7px 14px #0002 }
+    }
+    @media(prefers-reduced-motion:no-preference) {
+      @media(hover:hover) { &:hover { transform:translateY(-2px) } }
+      &:active { transform:translateY(2px); box-shadow:inset 0 2px 4px #0002 }
+    }
+  }
+  @media(max-width:1249px) {
+    & .level-shortcuts { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:18px }
+  }
+  @media(max-width:760px) {
+    & .nav-links { gap:4px }
+    & .daily-invite { gap:10px }
+  }
+}
