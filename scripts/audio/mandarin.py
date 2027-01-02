@@ -2,6 +2,8 @@
 import os,json,re,hashlib,time,sys
 from pathlib import Path
 from multiprocessing import Pool
+import io,urllib.request,urllib.parse
+import soundfile as sf
 import numpy as np,lameenc
 from opencc import OpenCC
 root=Path(os.environ['ZH'])
@@ -18,18 +20,53 @@ def init():
 def needs_refresh(text):
     return '--refresh-shui' in sys.argv and '谁' in text
 
+def segment(text):
+    if re.fullmatch('[ァ-ヿ、]+',text):
+        base=os.environ.get('VOICEVOX_URL','http://127.0.0.1:50022').rstrip('/')
+        def post(route,data):
+            req=urllib.request.Request(base+route,data=data,headers={'Content-Type':'application/json'})
+            with urllib.request.urlopen(req,timeout=60) as response:
+                return response.read()
+        query=json.loads(post('/audio_query?speaker=2&text='+urllib.parse.quote(text),b''))
+        query.update(speedScale=.74 if len(text)==1 else .96,outputSamplingRate=22050,prePhonemeLength=.04,postPhonemeLength=.05)
+        wave=post('/synthesis?speaker=2',json.dumps(query).encode())
+        x,rate=sf.read(io.BytesIO(wave),dtype='float32')
+    else:
+        r=t.generate(text,speed=.94)
+        x,rate=np.asarray(r.samples,dtype=np.float32),r.sample_rate
+    if rate!=22050 or x.ndim!=1 or not np.isfinite(x).all() or np.max(abs(x))<.01:
+        raise ValueError(text)
+    # Keep quiet consonants while controlling silence and volume at language changes.
+    active=np.flatnonzero(abs(x)>.006*np.max(abs(x)))
+    x=x[max(0,active[0]-700):active[-1]+900]
+    if len(x)<2000: raise ValueError(text)
+    fade=np.linspace(0,1,100)
+    x[:100]*=fade
+    x[-100:]*=fade[::-1]
+    return x*min(.09/np.sqrt(np.mean(x*x)),.88/np.max(abs(x)))
+
+def mix(parts):
+    chunks=[np.zeros(1100)]
+    for part in parts:
+        chunks.extend((segment(part),np.zeros(2205)))
+    return np.concatenate(chunks)
+
 def run(pair):
     text,key=pair
     target=cache/(key+'.mp3')
     if target.exists() and not needs_refresh(text): return 0
     try:
-        r=t.generate(text,speed=.94)
-        x=np.asarray(r.samples,dtype=np.float32)
+        if text.startswith('mix2:'):
+            x=mix(text[5:].split('|'))
+            rate=22050
+        else:
+            r=t.generate(text,speed=.94)
+            x,rate=np.asarray(r.samples,dtype=np.float32),r.sample_rate
         peak=np.max(abs(x))
-        if not .15<len(x)/r.sample_rate<35 or not .01<peak<100: raise ValueError('bad audio')
+        if not .15<len(x)/rate<35 or not .01<peak<100: raise ValueError('bad audio')
         enc=lameenc.Encoder()
         enc.set_channels(1)
-        enc.set_in_sample_rate(r.sample_rate)
+        enc.set_in_sample_rate(rate)
         enc.set_out_sample_rate(22050)
         enc.set_bit_rate(32)
         enc.set_quality(4)
@@ -42,8 +79,9 @@ def run(pair):
         return 1
     return 0
 def clean(s):
-    s=re.sub(r'（[^（）]*[ぁ-ヿ][^（）]*）','',s)
-    s=re.sub('[ぁ-ヿ「」『』～…·]','',s)
+    if re.search('[ぁ-ヿ]',s):
+        raise ValueError('Missing bilingual pronunciation: '+s)
+    s=re.sub('[「」『』～…·]','',s)
     s=re.sub('[、；／/（）]+','，',s).strip('， ')
     # Keep the dry/do distinction before script conversion merges 乾 and 幹.
     s=s.replace('乾','甘').replace('衩','岔')
@@ -62,6 +100,16 @@ def clean(s):
     s=re.sub('[〈〉《》〔〕“”]','',s).replace('——','，').replace('-','，')
     s=s.replace('?','？').replace('!','！').replace('，，','，')
     return s if s.endswith(('。','？','！')) else s+'。'
+def spoken(text):
+    if text not in mixed: return clean(text)
+    parts=[]
+    for part in mixed[text].split('|'):
+        part=part.strip('，。 ')
+        if not part: raise ValueError(text)
+        parts.append(part if re.fullmatch('[ァ-ヿ、]+',part) else clean(part))
+    if not any(re.search('[ァ-ヶ]',p) for p in parts): raise ValueError(text)
+    return 'mix2:'+'|'.join(parts)
+
 if __name__=='__main__':
     # The distributed lexicon uses shei2 in 誰都/誰的 but tokens.txt contains only shui2.
     lex=(model/'lexicon.txt').read_text('utf8').replace('shei2','shui2')
@@ -69,7 +117,8 @@ if __name__=='__main__':
     cc=OpenCC('t2s')
     cache.mkdir(exist_ok=True)
     rows=json.loads(Path('artifacts/mandarin.json').read_text('utf8'))
-    plan={s:clean(s) for row in rows.values() for s in row}
+    mixed=dict(line.split('\t') for line in Path('data/speech/mandarin-mixed.tsv').read_text('utf8').splitlines())
+    plan={s:spoken(s) for row in rows.values() for s in row}
     keys={s:hashlib.sha256(s.encode()).hexdigest() for s in plan.values()}
     Path('artifacts/zh-plan.json').write_text(json.dumps({s:[txt,keys[txt]] for s,txt in plan.items()},ensure_ascii=False),'utf8')
     todo=[(s,k) for s,k in keys.items() if needs_refresh(s) or not (cache/(k+'.mp3')).exists()]

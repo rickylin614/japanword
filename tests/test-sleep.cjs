@@ -7,21 +7,36 @@ for(const [,file] of html.matchAll(/src="(assets\/(?:data\/[^"]+|js\/spelling)\.
   if(!file.includes('grammar-data')) vm.runInNewContext(fs.readFileSync(path.join(PUBLIC_DIR,file),'utf8'),{window});
 }
 const {packs,offsets,index}=window.JP_MANDARIN,used=new Set();
+const mixed=new Map(fs.readFileSync(path.join(PUBLIC_DIR,'../data/speech/mandarin-mixed.tsv'),'utf8')
+  .trim().split(/\r?\n/).map(line=>line.split('\t')));
+const visited=new Set(),japanese=text=>text.split('|').filter(p=>/[ァ-ヶ]/.test(p));
 let total=0;
 for(const [level,bank] of Object.entries(window.JP_VOCABULARY)){
-  for(const {id} of Object.values(bank).flat()){
+  for(const {id,meaning} of Object.values(bank).flat()){
     const e=window.JP_VOCABULARY_EXAMPLES[level][id];
     const n=e.variants?.length||1+(e.usageExamples?.length||0);
     const ja=[window.JP_WORD_AUDIO.levels[level][id],...window.JP_EXAMPLE_AUDIO[level][id]];
     assert.equal(n+1,ja.length,id);
     assert.equal(index[id].length,n+1,id);
     for(const src of ja)assert.ok(Array.isArray(src)||fs.existsSync(path.join(PUBLIC_DIR,src.split('?')[0])),id);
-    for(const slot of index[id]){
+    const texts=[meaning,...(e.variants||[e,...(e.usageExamples||[])]).map(v=>v.translation)];
+    for(const [i,slot] of index[id].entries()){
+      const text=texts[i],route=window.JP_MANDARIN.bilingualSlots[slot];
+      if(/[ぁ-ヿ]/.test(text)){
+        assert.ok(route&&mixed.has(text),text);
+        const parts=route.slice(5);
+        assert.ok(japanese(parts).length&&/[一-龥]/.test(parts),text);
+        assert.deepEqual(japanese(parts),japanese(mixed.get(text)),text);
+        visited.add(text);
+      }else assert.equal(route,undefined,text);
       assert.ok(Number.isInteger(slot)&&offsets[Math.floor(slot/32)][slot%32+1]>0,id);
       used.add(slot);total++;
     }
   }
 }
+assert.equal(visited.size,mixed.size);
+assert.equal(Object.keys(window.JP_MANDARIN.bilingualSlots).length,mixed.size);
+assert.deepEqual(japanese(mixed.get('「は」和「が」是日文助詞。')),['ワ','ガ']);
 assert.equal(total,30959);
 assert.equal(Object.keys(index).length,12336);
 let count=0;

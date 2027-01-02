@@ -147,7 +147,7 @@ npm run build:pages
 
 - 首頁及學習選單連到 `public/sleep.html`，由 `scripts/build/build-pages.cjs` 生成。頁面載入與搜尋相同的拆卡、例句、日語音檔，再由 `learning.js` 把共用卡片與收藏交給 `assets/js/sleep.js`。配色與版面在 `assets/css/sleep.css`。
 - 生活主題可多選，選取任一主題的卡片都會納入，再套用收藏篩選。點「全部」或取消最後一項可清除主題限制。題目預設依序播放，隨機模式在開始時洗牌一次，暫停後繼續沿用原順序。一次播放使用按下開始時的篩選結果，收藏變更會反映在下一輪。保留目前卡與前 20 張。預設中文一次、日文兩次，中文 1 倍、日文 0.9 倍，各語言播放後停 1 和 1.5 秒，題與題之間改用 3 秒。預設不播例句，可以加第一句或全部。播放偏好保存在 `jp-sleep-settings-v1`，不改收藏匯出格式。定時器按經過時間計算，包含暫停時間。
-- 中文由 [sherpa-onnx Matcha](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/matcha.html) 與 Vocos 離線製作。模型內 README 標註 [DataBaker 訓練資料](https://en.data-baker.com/datasets/freeDatasets/) 僅供非商業用途。商用前請確認授權或更換模型。原有 Tatoeba 例句署名可在卡片展開。文字維持原繁體，合成前使用 OpenCC、讀音替換及外文近似音，略過含假名的括號註解。普通話模型與台灣國語讀音可能不同。
+- 中文由 [sherpa-onnx Matcha](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/matcha.html) 與 Vocos 離線製作。模型內 README 標註 [DataBaker 訓練資料](https://en.data-baker.com/datasets/freeDatasets/) 僅供非商業用途。商用前請確認授權或更換模型。原有 Tatoeba 例句署名可在卡片展開。文字維持原繁體，合成前使用 OpenCC、讀音替換及外文近似音，含假名的詞義及例句按下方混合語音規則處理。普通話模型與台灣國語讀音可能不同。
 - 在專案外建一個資料夾設定為環境變數 `ZH`。從 [模型壓縮檔](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/matcha-icefall-zh-baker.tar.bz2) 解出 `matcha-icefall-zh-baker/`，同一層放 [vocos.onnx](https://github.com/k2-fsa/sherpa-onnx/releases/download/vocoder-models/vocos-22khz-univ.onnx)。Python 3.12 環境安裝 `sherpa-onnx==2.0.4 numpy opencc-python-reimplemented lameenc soundfile`。合成預設使用 CPU，環境變數 `ZH_WORKERS` 控制工作程序數。變更模型或編碼設定時請指定新的快取目錄。
 - 修改詞義或翻譯後，先重建日文教材，再從專案根目錄依序執行下列命令。第一步套用 spelling.js 的拆卡規則，第二步依朗讀文字去重，第三步打包每組最多 32 段 MP3，最後驗證音檔內容、位置與解碼。頁面依索引切出單段播放，最多保留四包中文語音。原始模型與快取不用提交。
 
@@ -158,5 +158,7 @@ node scripts/audio/mandarin.cjs --pack
 python scripts/audio/check-mandarin.py
 node tests/test-sleep.cjs
 ```
+
+混合語音由 data/speech/mandarin-mixed.tsv 指定原文與朗讀稿，以 Tab 分欄、直線分段。純片假名段使用 VOICEVOX 四国めたん（speaker 2），其他段使用中文 Matcha。日文請填實際讀音，例如助詞「は」填「ワ」。新增含假名的中文文字而未提供朗讀稿時，合成會停止並指出缺漏。合成前啟動 VOICEVOX，預設 http://127.0.0.1:50022，可用 VOICEVOX_URL 指定。合成器在片段之間停頓 0.1 秒，合併成一段 MP3，沿用中文語速與重複設定。
 
 設定 PLAYWRIGHT_PATH 後最後一項另測瀏覽器。手機鎖屏與背景播放受瀏覽器省電政策影響。
