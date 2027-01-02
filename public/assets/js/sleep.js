@@ -16,11 +16,12 @@ window.startSleepPage = function({$,labels,levelName,wordCardMarkup,dailyClip,st
   ];
   const defaults=Object.fromEntries(fields.map(([key,,value])=>[key,value]));
   const switches={
-    order:['播放順序',{zh:'中 → 日',ja:'日 → 中'}],
+    sequence:['題目順序',{original:'依序',random:'隨機'}],
+    order:['語言順序',{zh:'中 → 日',ja:'日 → 中'}],
     examples:['包含例句',{off:'只聽單字',first:'加第一句',all:'加全部例句'}],
     timer:['定時停止',{0:'播完整組',15:'15 分',30:'30 分',60:'60 分',90:'90 分'}]
   };
-  Object.assign(defaults,{order:'zh',examples:'off',timer:'0'});
+  Object.assign(defaults,{sequence:'original',order:'zh',examples:'off',timer:'0'});
   const storageKey='jp-sleep-settings-v1';
   const options={...defaults};
   try {
@@ -32,8 +33,13 @@ window.startSleepPage = function({$,labels,levelName,wordCardMarkup,dailyClip,st
     for(const k in switches) if(Object.keys(switches[k][1]).includes(saved[k])) options[k]=saved[k];
   } catch {}
   const filter={level:'n5',part:'all',fav:'all'};
+  const selectedTopics=new Set();
+  function selected(k,id){
+    if(k==='part'&&filter.level==='daily')return id==='all'?!selectedTopics.size:selectedTopics.has(id);
+    return (filter[k]??options[k])===id;
+  }
   const group=(k,title,items)=>`<div class="sl-row" role="group" aria-label="${title}"><strong>${title}</strong><div class="sl-pills">${Object.entries(items).map(([id,label])=>
-    `<button data-group="${k}" data-choice="${id}" aria-pressed="${(filter[k]??options[k])===id}">${label}</button>`).join('')}</div></div>`;
+    `<button data-group="${k}" data-choice="${id}" aria-pressed="${selected(k,id)}">${label}</button>`).join('')}</div></div>`;
   const pairs=keys=>Object.fromEntries(keys.map(k=>[k,levelName(k)]));
   $('main').innerHTML=`
     <section class="sl-banner">
@@ -74,7 +80,7 @@ window.startSleepPage = function({$,labels,levelName,wordCardMarkup,dailyClip,st
   function renderParts(){
     const daily=filter.level==='daily';
     const names=daily?Object.fromEntries(topics.map(t=>[t,t])):Object.fromEntries(Object.keys(labels).filter(k=>!['adjectives','daily'].includes(k)).map(k=>[k,labels[k]]));
-    $('sl-part').innerHTML=filter.level==='all'?'':group('part',daily?'主題':'詞性',{all:'全部',...names});
+    $('sl-part').innerHTML=filter.level==='all'?'':group('part',daily?'主題可多選':'詞性',{all:'全部',...names});
   }
   function persist(){
     try{localStorage.setItem(storageKey,JSON.stringify(options));}catch{}
@@ -84,7 +90,7 @@ window.startSleepPage = function({$,labels,levelName,wordCardMarkup,dailyClip,st
     const favorites=new Set(state.favorites);
     entries=all.filter(({word,level,category})=>
       (filter.level==='all'||level===filter.level)&&
-      (filter.part==='all'||(word.topic||category)===filter.part)&&
+      (filter.level==='daily' ? !selectedTopics.size||selectedTopics.has(word.topic) : filter.part==='all'||category===filter.part)&&
       (filter.fav==='all'||favorites.has(word.id)===(filter.fav==='yes')));
     $('sl-start').disabled=!entries.length;
     $('sl-status').textContent=entries.length?`共 ${entries.length.toLocaleString()} 題`:'沒有符合的單字，請調整篩選。';
@@ -98,6 +104,12 @@ window.startSleepPage = function({$,labels,levelName,wordCardMarkup,dailyClip,st
       Object.assign(options,defaults);renderSettings();$('sl-detail').open=true;persist();return;
     }
     const {group:k,choice:value}=button.dataset;
+    if(k==='part'&&filter.level==='daily'){
+      if(value==='all') selectedTopics.clear();
+      else if(!selectedTopics.delete(value)) selectedTopics.add(value);
+      button.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',selected(k,b.dataset.choice)));
+      refresh();return;
+    }
     button.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===button));
     if(Object.hasOwn(filter,k)){
       filter[k]=value;
@@ -239,7 +251,15 @@ window.startSleepPage = function({$,labels,levelName,wordCardMarkup,dailyClip,st
     cancel();
     phase='playing';buttons();keepAwake();
     if(start){
-      queue=entries.slice();position=-1;history.replaceChildren();
+      queue=entries.slice();
+      // Shuffle cards once per session. Pause and resume keep the same queue.
+      if(options.sequence==='random'){
+        for(let i=queue.length-1;i>0;i--){
+          const j=Math.floor(Math.random()*(i+1));
+          [queue[i],queue[j]]=[queue[j],queue[i]];
+        }
+      }
+      position=-1;history.replaceChildren();
       $('sl-progress').max=queue.length;
       if(+options.timer)deadline=setTimeout(()=>finish('定時播放結束'),Number(options.timer)*60000);
       next();

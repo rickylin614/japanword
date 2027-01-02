@@ -107,11 +107,43 @@ if(!process.env.PLAYWRIGHT_PATH)process.exit(0);
     await click('#sl-start');
     await page.waitForFunction(()=>document.querySelectorAll('#sl-history article').length===2);
     assert.deepEqual(await page.evaluate(()=>played.slice(0,2).map(x=>x[0].slice(0,5))),['data:','blob:']);
-    await click('#sl-stop');await page.reload();
+    await click('#sl-stop');
+    const daily=window.JP_VOCABULARY.daily.daily;
+    const a='肉蛋與豆製品',b='市場與採買';
+    const count=async()=>Number((await page.textContent('#sl-status')).replace(/\D/g,''));
+    await choose('part',b);
+    assert.equal(await count(),daily.filter(w=>[a,b].includes(w.topic)).length);
+    await choose('level','n5');await choose('level','daily');
+    assert.equal(await page.locator('[data-group=part][aria-pressed=true]').count(),2);
+    await choose('part',a);
+    assert.equal(await count(),daily.filter(w=>w.topic===b).length);
+    await choose('part',b);assert.equal(await count(),daily.length);
+    await choose('part',a);await choose('part','all');assert.equal(await count(),daily.length);
+    const ids=[...daily.filter(w=>w.topic===a).slice(0,2),daily.find(w=>w.topic===b)].map(w=>w.id);
+    const expected=[...daily].filter(w=>ids.includes(w.id)).map(w=>w.id);
+    await page.evaluate(ids=>{
+      const key='jp-learning-v1',saved=JSON.parse(localStorage.getItem(key));
+      saved.favorites=ids;localStorage.setItem(key,JSON.stringify(saved));
+      window.dispatchEvent(new StorageEvent('storage',{key}));
+      Math.random=()=>0;
+    },[...ids,daily.find(w=>![a,b].includes(w.topic)).id]);
+    await choose('part',a);await choose('part',b);await choose('fav','yes');
+    assert.equal(await count(),3);
+    for(const mode of ['original','random']){
+      await choose('sequence',mode);await click('#sl-start');
+      await click('#sl-start');await click('#sl-start');
+      await click('#sl-next');await click('#sl-next');
+      const order=await page.locator('#sl-history article').evaluateAll(cards=>cards.map(c=>c.dataset.wordId).reverse());
+      assert.deepEqual(order,mode==='original'?expected:[expected[1],expected[2],expected[0]]);
+      await click('#sl-next');assert.ok(await page.isDisabled('#sl-next'));
+    }
+    await page.reload();
+    assert.equal(await page.getAttribute('[data-choice=random]','aria-pressed'),'true');
     assert.equal(await page.inputValue('#jaSpeed'),'1.55');
     await click('#sl-detail summary');await click('#sl-reset');
     assert.equal(await page.inputValue('#jaSpeed'),'0.9');
+    assert.equal(await page.getAttribute('[data-choice=original]','aria-pressed'),'true');
     assert.deepEqual(errors,[]);
-    console.log('Sleep mode filters, settings, sequential bilingual playback, history and favorites passed');
+    console.log('Sleep mode multi-topic filters, shuffle, settings, sequential bilingual playback, history and favorites passed');
   }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
